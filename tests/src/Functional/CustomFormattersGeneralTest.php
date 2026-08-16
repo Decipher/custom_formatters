@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace Drupal\Tests\custom_formatters\Functional;
 
+use PHPUnit\Framework\Attributes\Group;
+use PHPUnit\Framework\Attributes\RunTestsInSeparateProcesses;
 use Drupal\custom_formatters\Entity\Formatter;
 use Drupal\field\Entity\FieldConfig;
 use Drupal\field\Entity\FieldStorageConfig;
@@ -16,6 +18,8 @@ use Drupal\Tests\TestFileCreationTrait;
  * @coversDefaultClass \Drupal\custom_formatters\FormatterInterface
  * @group custom_formatters
  */
+#[Group('custom_formatters')]
+#[RunTestsInSeparateProcesses]
 class CustomFormattersGeneralTest extends CustomFormattersTestBase {
   use TestFileCreationTrait;
 

@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace Drupal\Tests\custom_formatters\Kernel;
 
+use PHPUnit\Framework\Attributes\Group;
+use PHPUnit\Framework\Attributes\RunTestsInSeparateProcesses;
 use Drupal\Core\Entity\Entity\EntityViewDisplay;
 use Drupal\Core\Field\FormatterInterface as FieldFormatterInterface;
 use Drupal\custom_formatters\Entity\FormatterSetting;
@@ -24,6 +26,8 @@ use Drupal\node\Entity\NodeType;
  *
  * @group custom_formatters
  */
+#[Group('custom_formatters')]
+#[RunTestsInSeparateProcesses]
 class FormatterSettingsRenderTest extends KernelTestBase {
 
   /**

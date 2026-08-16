@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace Drupal\Tests\custom_formatters\Kernel;
 
+use PHPUnit\Framework\Attributes\Group;
+use PHPUnit\Framework\Attributes\RunTestsInSeparateProcesses;
 use Drupal\Core\Form\FormState;
 use Drupal\custom_formatters\Entity\Formatter;
 use Drupal\field\Entity\FieldConfig;
@@ -18,6 +20,8 @@ use Drupal\node\Entity\NodeType;
  * @coversDefaultClass \Drupal\custom_formatters\Plugin\CustomFormatters\FormatterType\Twig
  * @group custom_formatters
  */
+#[Group('custom_formatters')]
+#[RunTestsInSeparateProcesses]
 class TwigFormatterEntityContextTest extends KernelTestBase {
 
   /**

@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace Drupal\Tests\custom_formatters\Kernel;
 
+use PHPUnit\Framework\Attributes\Group;
+use PHPUnit\Framework\Attributes\RunTestsInSeparateProcesses;
 use Drupal\Component\Uuid\Uuid;
 use Drupal\Core\Entity\Entity\EntityViewDisplay;
 use Drupal\Core\Entity\EntityTypeManagerInterface;
@@ -23,6 +25,8 @@ use Drupal\node\Entity\NodeType;
  *
  * @group custom_formatters
  */
+#[Group('custom_formatters')]
+#[RunTestsInSeparateProcesses]
 class CustomFormattersPluginTest extends KernelTestBase {
 
   /**
@@ -435,7 +439,6 @@ class CustomFormattersPluginTest extends KernelTestBase {
    */
   private function callProtected(string $method, array $args = []): mixed {
     $ref = new \ReflectionMethod(CustomFormatters::class, $method);
-    $ref->setAccessible(TRUE);
     return $ref->invokeArgs($this->plugin, $args);
   }
 

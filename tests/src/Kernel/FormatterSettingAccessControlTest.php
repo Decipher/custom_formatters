@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace Drupal\Tests\custom_formatters\Kernel;
 
+use PHPUnit\Framework\Attributes\Group;
+use PHPUnit\Framework\Attributes\RunTestsInSeparateProcesses;
 use Drupal\custom_formatters\Entity\FormatterSetting;
 use Drupal\custom_formatters\FormatterInterface;
 use Drupal\KernelTests\KernelTestBase;
@@ -14,6 +16,8 @@ use Drupal\Tests\user\Traits\UserCreationTrait;
  *
  * @group custom_formatters
  */
+#[Group('custom_formatters')]
+#[RunTestsInSeparateProcesses]
 class FormatterSettingAccessControlTest extends KernelTestBase {
 
   use UserCreationTrait;

@@ -9,6 +9,10 @@ declare(strict_types=1);
 
 namespace Drupal\Tests\custom_formatters\Kernel;
 
+use PHPUnit\Framework\Attributes\Group;
+use PHPUnit\Framework\Attributes\RunTestsInSeparateProcesses;
+use Drupal\Component\Utility\DeprecationHelper;
+use Drupal\node\NodeAccessRebuild;
 use Drupal\custom_formatters\DevelGenerateIntegration;
 use Drupal\Core\Entity\Entity\EntityViewDisplay;
 use Drupal\Core\Entity\FieldableEntityInterface;
@@ -40,6 +44,8 @@ use Drupal\Tests\user\Traits\UserCreationTrait;
  *
  * @group custom_formatters
  */
+#[Group('custom_formatters')]
+#[RunTestsInSeparateProcesses]
 class FormatterPreviewFormTest extends KernelTestBase {
 
   use UserCreationTrait;
@@ -67,7 +73,7 @@ class FormatterPreviewFormTest extends KernelTestBase {
     $this->installEntitySchema('node');
     $this->installEntitySchema('user');
     $this->installSchema('node', 'node_access');
-    node_access_rebuild();
+    DeprecationHelper::backwardsCompatibleCall(\Drupal::VERSION, '11.4.0', fn() => \Drupal::service(NodeAccessRebuild::class)->rebuild(), fn() => node_access_rebuild());
 
     // Create an article content type so the preview selects have entity
     // types, bundles, and fields to work with.
@@ -261,7 +267,6 @@ class FormatterPreviewFormTest extends KernelTestBase {
     // Inject the mock dumper via reflection.
     $ref = new \ReflectionClass($form_object);
     $prop = $ref->getProperty('develDumper');
-    $prop->setAccessible(TRUE);
     $prop->setValue($form_object, $mock_dumper);
 
     $output = $this->invokeBuildPreviewOutput($form_object, 'php', [
@@ -326,7 +331,6 @@ class FormatterPreviewFormTest extends KernelTestBase {
     };
     $ref = new \ReflectionClass($form_object);
     $prop = $ref->getProperty('develDumper');
-    $prop->setAccessible(TRUE);
     $prop->setValue($form_object, $mock_dumper);
 
     // Verify debug_variables works for non-PHP engines.
@@ -354,7 +358,6 @@ class FormatterPreviewFormTest extends KernelTestBase {
 
     $ref = new \ReflectionClass($form_object);
     $method = $ref->getMethod('getPreviewDefaults');
-    $method->setAccessible(TRUE);
 
     $defaults = $method->invoke($form_object, new FormState());
 
@@ -372,7 +375,6 @@ class FormatterPreviewFormTest extends KernelTestBase {
 
     $ref = new \ReflectionClass($form_object);
     $method = $ref->getMethod('getPreviewEntityTypes');
-    $method->setAccessible(TRUE);
 
     $types = $method->invoke($form_object);
     $this->assertArrayHasKey('node', $types);
@@ -387,7 +389,6 @@ class FormatterPreviewFormTest extends KernelTestBase {
 
     $ref = new \ReflectionClass($form_object);
     $method = $ref->getMethod('getPreviewBundles');
-    $method->setAccessible(TRUE);
 
     $bundles = $method->invoke($form_object, 'node');
     $this->assertArrayHasKey('article', $bundles);
@@ -402,7 +403,6 @@ class FormatterPreviewFormTest extends KernelTestBase {
 
     $ref = new \ReflectionClass($form_object);
     $method = $ref->getMethod('getPreviewFields');
-    $method->setAccessible(TRUE);
 
     $fields = $method->invoke($form_object, 'node', 'article', ['text', 'text_with_summary']);
     $this->assertArrayHasKey('body', $fields);
@@ -525,7 +525,6 @@ class FormatterPreviewFormTest extends KernelTestBase {
 
     $ref = new \ReflectionClass($form_object);
     $method = $ref->getMethod('getPreviewEntities');
-    $method->setAccessible(TRUE);
 
     $entities = $method->invoke($form_object, 'node', 'article', 'body');
     $this->assertNotEmpty($entities);
@@ -639,7 +638,6 @@ class FormatterPreviewFormTest extends KernelTestBase {
 
     $ref = new \ReflectionClass($form_object);
     $method = $ref->getMethod('getPreviewDefaults');
-    $method->setAccessible(TRUE);
 
     $defaults = $method->invoke($form_object, new FormState());
     $this->assertEquals('node', $defaults['entity_type']);
@@ -760,7 +758,6 @@ class FormatterPreviewFormTest extends KernelTestBase {
 
     $ref = new \ReflectionClass($form_object);
     $method = $ref->getMethod('getPreviewEntities');
-    $method->setAccessible(TRUE);
 
     $entities = $method->invoke($form_object, 'node', 'article', 'body');
     $this->assertNotEmpty($entities);
@@ -1130,7 +1127,6 @@ class FormatterPreviewFormTest extends KernelTestBase {
   private function invokeExtractPreviewSettings(FormatterForm $form_object, array $form, FormStateInterface $form_state): array {
     $ref = new \ReflectionClass($form_object);
     $method = $ref->getMethod('extractPreviewSettings');
-    $method->setAccessible(TRUE);
     return $method->invoke($form_object, $form, $form_state);
   }
 
@@ -1198,7 +1194,6 @@ class FormatterPreviewFormTest extends KernelTestBase {
 
     $ref = new \ReflectionClass($form_object);
     $method = $ref->getMethod('buildPreviewOutput');
-    $method->setAccessible(TRUE);
 
     return $method->invoke(
       $form_object,
