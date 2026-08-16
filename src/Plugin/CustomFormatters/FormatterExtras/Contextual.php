@@ -9,6 +9,7 @@ declare(strict_types=1);
 
 namespace Drupal\custom_formatters\Plugin\CustomFormatters\FormatterExtras;
 
+use Drupal\Component\Utility\DeprecationHelper;
 use Drupal\Core\Form\FormStateInterface;
 use Drupal\Core\Plugin\ContainerFactoryPluginInterface;
 use Drupal\custom_formatters\FormatterExtrasBase;
@@ -95,11 +96,15 @@ class Contextual extends FormatterExtrasBase implements ContainerFactoryPluginIn
       $element[0] = ['markup' => $element[0]];
       $element[0]['contextual_links'] = [
         '#type' => 'contextual_links_placeholder',
-        '#id'   => _contextual_links_to_id([
+        '#id'   => DeprecationHelper::backwardsCompatibleCall(\Drupal::VERSION, '11.4.0', fn() => \Drupal::service('Drupal\contextual\ContextualLinksSerializer')->linksToId([
           'custom_formatters' => [
             'route_parameters' => ['formatter' => $this->entity->id()],
           ],
-        ]),
+        ]), fn() => _contextual_links_to_id([
+          'custom_formatters' => [
+            'route_parameters' => ['formatter' => $this->entity->id()],
+          ],
+        ])),
       ];
       $element['#attributes']['class'][] = 'contextual-region';
     }
