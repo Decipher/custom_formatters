@@ -35,3 +35,4 @@ variables:
   OPT_IN_TEST_NEXT_MAJOR: "0"
   OPT_IN_TEST_MAX_PHP: "1"
   _PHPUNIT_EXTRA: '--no-coverage --configuration=phpunit.gitlab-ci.xml'
+  _PHPUNIT_CONCURRENT: '0'
