@@ -24,9 +24,10 @@ class InsertFieldItemList extends EntityReferenceFieldItemList {
   /**
    * The file entity rendered by this field item list.
    *
-   * @var \Drupal\file\FileInterface
+   * It is not called $entity: Drupal 12 declares a public $entity property on
+   * EntityReferenceFieldItemList, and redeclaring it is a fatal error.
    */
-  protected FileInterface $entity;
+  protected FileInterface $file;
 
   /**
    * Constructs an InsertFieldItemList.
@@ -42,7 +43,7 @@ class InsertFieldItemList extends EntityReferenceFieldItemList {
    */
   public function __construct(DataDefinitionInterface $definition, string $name, FileInterface $file, string $langcode) {
     parent::__construct($definition, $name, NULL);
-    $this->entity = $file;
+    $this->file = $file;
     $this->langcode = $langcode;
   }
 
@@ -50,7 +51,7 @@ class InsertFieldItemList extends EntityReferenceFieldItemList {
    * {@inheritdoc}
    */
   public function getEntity() {
-    return $this->entity;
+    return $this->file;
   }
 
 }

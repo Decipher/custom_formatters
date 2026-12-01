@@ -57,7 +57,7 @@ class FormatterDependencyBuilderTest extends KernelTestBase {
     NodeType::create(['type' => 'article'])->save();
     FieldStorageConfig::create([
       'field_name' => 'body',
-      'type' => 'text_with_summary',
+      'type' => 'text_long',
       'entity_type' => 'node',
     ])->save();
     FieldConfig::create([

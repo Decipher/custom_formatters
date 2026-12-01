@@ -7,5 +7,6 @@ formatter_form:
     js/codemirror-sync.js: {}
     js/codemirror-hints.js: {}
   dependencies:
-    - core/claro
+    - core/drupal
+    - core/drupalSettings
     - core/once

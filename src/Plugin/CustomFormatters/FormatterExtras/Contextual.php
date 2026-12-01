@@ -9,7 +9,7 @@ declare(strict_types=1);
 
 namespace Drupal\custom_formatters\Plugin\CustomFormatters\FormatterExtras;
 
-use Drupal\Component\Utility\DeprecationHelper;
+use Drupal\contextual\ContextualLinksSerializer;
 use Drupal\Core\Form\FormStateInterface;
 use Drupal\Core\Plugin\ContainerFactoryPluginInterface;
 use Drupal\custom_formatters\FormatterExtrasBase;
@@ -36,6 +36,11 @@ define('CUSTOM_FORMATTERS_EXTRAS_CONTEXTUAL_ENABLED', 1);
 class Contextual extends FormatterExtrasBase implements ContainerFactoryPluginInterface {
 
   /**
+   * The service ID of the contextual links serializer.
+   */
+  protected const SERIALIZER = 'Drupal\contextual\ContextualLinksSerializer';
+
+  /**
    * The request stack.
    *
    * @var \Symfony\Component\HttpFoundation\RequestStack
@@ -43,11 +48,17 @@ class Contextual extends FormatterExtrasBase implements ContainerFactoryPluginIn
   protected $requestStack;
 
   /**
+   * The contextual links serializer, on Drupal 11.4 and later.
+   */
+  protected ?ContextualLinksSerializer $contextualLinksSerializer;
+
+  /**
    * {@inheritdoc}
    */
-  public function __construct(array $configuration, $plugin_id, $plugin_definition, RequestStack $request_stack) {
+  public function __construct(array $configuration, $plugin_id, $plugin_definition, RequestStack $request_stack, ?ContextualLinksSerializer $contextual_links_serializer = NULL) {
     parent::__construct($configuration, $plugin_id, $plugin_definition);
     $this->requestStack = $request_stack;
+    $this->contextualLinksSerializer = $contextual_links_serializer;
   }
 
   /**
@@ -59,6 +70,9 @@ class Contextual extends FormatterExtrasBase implements ContainerFactoryPluginIn
       $plugin_id,
       $plugin_definition,
       $container->get('request_stack'),
+      // The serializer service replaces _contextual_links_to_id() from Drupal
+      // 11.4. Older cores do not have it.
+      $container->has(self::SERIALIZER) ? $container->get(self::SERIALIZER) : NULL,
     );
   }
 
@@ -99,18 +113,34 @@ class Contextual extends FormatterExtrasBase implements ContainerFactoryPluginIn
       $element[0] = ['markup' => $element[0]];
       $element[0]['contextual_links'] = [
         '#type' => 'contextual_links_placeholder',
-        '#id'   => DeprecationHelper::backwardsCompatibleCall(\Drupal::VERSION, '11.4.0', fn() => \Drupal::service('Drupal\contextual\ContextualLinksSerializer')->linksToId([
+        '#id'   => $this->linksToId([
           'custom_formatters' => [
             'route_parameters' => ['formatter' => $this->entity->id()],
           ],
-        ]), fn() => _contextual_links_to_id([
-          'custom_formatters' => [
-            'route_parameters' => ['formatter' => $this->entity->id()],
-          ],
-        ])),
+        ]),
       ];
       $element['#attributes']['class'][] = 'contextual-region';
     }
+  }
+
+  /**
+   * Serializes contextual links into an ID.
+   *
+   * @param array $contextual_links
+   *   The contextual links, keyed by group.
+   *
+   * @return string
+   *   The contextual links ID.
+   */
+  protected function linksToId(array $contextual_links): string {
+    if ($this->contextualLinksSerializer) {
+      return $this->contextualLinksSerializer->linksToId($contextual_links);
+    }
+    // Drupal 12 removes this function, and always has the serializer.
+    if (function_exists('_contextual_links_to_id')) {
+      return _contextual_links_to_id($contextual_links);
+    }
+    return '';
   }
 
 }

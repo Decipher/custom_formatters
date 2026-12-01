@@ -1,13 +1,20 @@
 <?php
 
+declare(strict_types=1);
+
 namespace Drupal\custom_formatters\Hook;
 
+use Drupal\Core\Extension\ModuleHandlerInterface;
 use Drupal\Core\Hook\Attribute\Hook;
 
 /**
  * Hook implementations for custom_formatters.
  */
 class CodemirrorEditorHooks {
+
+  public function __construct(
+    protected readonly ModuleHandlerInterface $moduleHandler,
+  ) {}
 
   /**
    * Implements hook_codemirror_mode_info_alter().
@@ -55,7 +62,7 @@ class CodemirrorEditorHooks {
   public function libraryInfoAlter(array &$libraries, string $extension): void {
     // Require codemirror_editor/editor so CodeMirror instances exist in the
     // DOM before codemirror-hints.js runs its attach().
-    if ($extension === 'custom_formatters' && isset($libraries['formatter_form']) && \Drupal::moduleHandler()->moduleExists('codemirror_editor')) {
+    if ($extension === 'custom_formatters' && isset($libraries['formatter_form']) && $this->moduleHandler->moduleExists('codemirror_editor')) {
       $libraries['formatter_form']['dependencies'][] = 'codemirror_editor/editor';
     }
   }

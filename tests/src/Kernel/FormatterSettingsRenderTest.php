@@ -371,7 +371,7 @@ class FormatterSettingsRenderTest extends KernelTestBase {
         'id' => $id,
         'label' => 'Test ' . $id,
         'type' => $type,
-        'field_types' => ['text_with_summary'],
+        'field_types' => ['text_with_summary', 'text_long'],
         'data' => $data,
       ]);
     assert($formatter instanceof FormatterInterface);
@@ -409,7 +409,7 @@ class FormatterSettingsRenderTest extends KernelTestBase {
     NodeType::create(['type' => 'article'])->save();
     FieldStorageConfig::create([
       'field_name' => 'body',
-      'type' => 'text_with_summary',
+      'type' => 'text_long',
       'entity_type' => 'node',
     ])->save();
     FieldConfig::create([

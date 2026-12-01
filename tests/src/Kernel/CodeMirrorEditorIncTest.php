@@ -14,12 +14,10 @@ use PHPUnit\Framework\Attributes\RunTestsInSeparateProcesses;
 use Drupal\KernelTests\KernelTestBase;
 
 /**
- * Tests the modules/codemirror_editor.inc companion include file.
+ * Tests the CodeMirror Editor hook implementations.
  *
- * The include file is auto-loaded by hook_module_implements_alter() using the
- * same D7-style pattern: modules/MODULE.inc is required_once'd for every
- * active module that has a matching file. These tests verify that the hook
- * implementations it defines are correctly registered and behave as expected.
+ * Each hook must run exactly once. Drupal 11.1 and later call the hook class,
+ * older cores call the legacy functions in the .module file.
  *
  * @group custom_formatters
  */
@@ -39,6 +37,8 @@ class CodeMirrorEditorIncTest extends KernelTestBase {
    */
   protected function setUp(): void {
     parent::setUp();
+    // Drupal 12 refuses the optional field storages without this schema.
+    $this->installEntitySchema('formatter_setting');
     $this->installConfig('custom_formatters');
   }
 
@@ -63,10 +63,10 @@ class CodeMirrorEditorIncTest extends KernelTestBase {
 
     // Clike must be listed directly; dependency ordering would otherwise load
     // clike.js after php.js, silently breaking PHP syntax highlighting.
-    $this->assertContains('custom_formatters', $modes['clike']['usage']);
-    $this->assertContains('custom_formatters', $modes['php']['usage']);
-    $this->assertContains('custom_formatters', $modes['htmlmixed']['usage']);
-    $this->assertContains('custom_formatters', $modes['twig']['usage']);
+    $this->assertSame(['custom_formatters'], $modes['clike']['usage']);
+    $this->assertSame(['custom_formatters'], $modes['php']['usage']);
+    $this->assertSame(['custom_formatters'], $modes['htmlmixed']['usage']);
+    $this->assertSame(['custom_formatters'], $modes['twig']['usage']);
   }
 
   /**

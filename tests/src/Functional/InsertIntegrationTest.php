@@ -48,18 +48,6 @@ class InsertIntegrationTest extends CustomFormattersTestBase {
   ];
 
   /**
-   * {@inheritdoc}
-   */
-  protected function setUp(): void {
-    parent::setUp();
-
-    // Load the insert integration file so its functions are available
-    // for direct invocation in tests.
-    require_once \Drupal::root() . '/' . \Drupal::service('extension.list.module')
-      ->getPath('custom_formatters') . '/modules/insert.inc';
-  }
-
-  /**
    * Test the style registration and field-type filtering logic.
    *
    * Verifies that custom_formatters_insert_styles() correctly:

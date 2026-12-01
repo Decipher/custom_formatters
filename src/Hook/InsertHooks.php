@@ -1,24 +1,44 @@
 <?php
 
+declare(strict_types=1);
+
 namespace Drupal\custom_formatters\Hook;
 
-use Drupal\custom_formatters\InsertFieldItemList;
+use Drupal\Core\Entity\EntityTypeManagerInterface;
+use Drupal\Core\Extension\ModuleHandlerInterface;
 use Drupal\Core\Field\BaseFieldDefinition;
-use Drupal\file\FileInterface;
-use Drupal\custom_formatters\FormatterInterface;
+use Drupal\Core\Field\FormatterInterface as FieldFormatterInterface;
+use Drupal\Core\Field\FormatterPluginManager;
 use Drupal\Core\Hook\Attribute\Hook;
+use Drupal\Core\Language\LanguageManagerInterface;
+use Drupal\Core\Logger\LoggerChannelFactoryInterface;
+use Drupal\Core\Render\RendererInterface;
+use Drupal\custom_formatters\FormatterInterface;
+use Drupal\custom_formatters\InsertFieldItemList;
+use Drupal\file\FileInterface;
+use Symfony\Component\DependencyInjection\Attribute\Autowire;
 
 /**
  * Hook implementations for custom_formatters.
  */
 class InsertHooks {
 
+  public function __construct(
+    protected readonly ModuleHandlerInterface $moduleHandler,
+    protected readonly EntityTypeManagerInterface $entityTypeManager,
+    protected readonly LanguageManagerInterface $languageManager,
+    #[Autowire(service: 'plugin.manager.field.formatter')]
+    protected readonly FormatterPluginManager $formatterPluginManager,
+    protected readonly RendererInterface $renderer,
+    protected readonly LoggerChannelFactoryInterface $loggerFactory,
+  ) {}
+
   /**
    * Implements hook_insert_styles().
    */
   #[Hook('insert_styles')]
   public function insertStyles(string $insert_type): array {
-    if (!\Drupal::moduleHandler()->moduleExists('insert')) {
+    if (!$this->moduleHandler->moduleExists('insert')) {
       return [];
     }
     if (!in_array($insert_type, [
@@ -33,7 +53,7 @@ class InsertHooks {
       'file',
       'entity_reference',
     ];
-    $formatters = \Drupal::entityTypeManager()->getStorage('formatter')->loadByProperties([
+    $formatters = $this->entityTypeManager->getStorage('formatter')->loadByProperties([
       'status' => TRUE,
     ]);
     $styles = [];
@@ -56,14 +76,14 @@ class InsertHooks {
    */
   #[Hook('insert_render')]
   public function insertRender(string $style_name, array $vars, array $insert_element): string {
-    if (!\Drupal::moduleHandler()->moduleExists('insert')) {
+    if (!$this->moduleHandler->moduleExists('insert')) {
       return '';
     }
     if (!str_starts_with($style_name, 'custom_formatters__')) {
       return '';
     }
     $formatter_id = substr($style_name, strlen('custom_formatters__'));
-    $formatter = \Drupal::entityTypeManager()->getStorage('formatter')->load($formatter_id);
+    $formatter = $this->entityTypeManager->getStorage('formatter')->load($formatter_id);
     if (!$formatter instanceof FormatterInterface || !$formatter->status()) {
       return '';
     }
@@ -95,7 +115,7 @@ class InsertHooks {
       $field_definition->setSetting('title_field', FALSE);
     }
     // Create a field item list with the file entity reference.
-    $items = new InsertFieldItemList($field_definition, '_insert_file', $file, \Drupal::languageManager()->getCurrentLanguage()->getId());
+    $items = new InsertFieldItemList($field_definition, '_insert_file', $file, $this->languageManager->getCurrentLanguage()->getId());
     // Build the field item value based on the resolved field type.
     $value = [
       'target_id' => (int) $file->id(),
@@ -112,27 +132,26 @@ class InsertHooks {
     // Instantiate the field formatter plugin and render.
     $ob_level = ob_get_level();
     try {
-      $plugin_manager = \Drupal::service('plugin.manager.field.formatter');
-      $formatter_instance = $plugin_manager->createInstance('custom_formatters:' . $formatter_id, [
+      $formatter_instance = $this->formatterPluginManager->createInstance('custom_formatters:' . $formatter_id, [
         'field_definition' => $field_definition,
         'settings' => [],
         'label' => 'hidden',
         'view_mode' => '_custom',
         'third_party_settings' => [],
       ]);
-      assert($formatter_instance instanceof \Drupal\Core\Field\FormatterInterface);
+      assert($formatter_instance instanceof FieldFormatterInterface);
       $elements = $formatter_instance->viewElements($items, $items->getLangcode());
       if (empty($elements)) {
         return '';
       }
-      return (string) \Drupal::service('renderer')->renderInIsolation($elements);
+      return (string) $this->renderer->renderInIsolation($elements);
     }
     catch (\Throwable $e) {
       // Close any output buffers the formatter engine opened before throwing.
       while (ob_get_level() > $ob_level) {
         ob_end_clean();
       }
-      \Drupal::logger('custom_formatters')->error('Insert render failed for formatter %id: @message', [
+      $this->loggerFactory->get('custom_formatters')->error('Insert render failed for formatter %id: @message', [
         '%id' => $formatter_id,
         '@message' => $e->getMessage(),
       ]);
