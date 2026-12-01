@@ -58,6 +58,8 @@ class FormatterPresetEntityReferenceTest extends KernelTestBase {
     $this->installEntitySchema('user');
     $this->installEntitySchema('file');
     $this->installSchema('file', ['file_usage']);
+    // Drupal 12 refuses the optional field storages without this schema.
+    $this->installEntitySchema('formatter_setting');
     $this->installConfig(['custom_formatters', 'filter', 'image']);
   }
 

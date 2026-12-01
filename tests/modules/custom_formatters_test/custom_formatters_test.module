@@ -14,14 +14,14 @@ use Drupal\custom_formatters_test\Hook\CustomFormattersTestHooks;
  * Implements hook_ctools_plugin_api().
  */
 #[LegacyHook]
-function custom_formatters_test_ctools_plugin_api() {
-  return \Drupal::service(CustomFormattersTestHooks::class)->ctoolsPluginApi();
+function custom_formatters_test_ctools_plugin_api(string $module, string $api): ?array {
+  return \Drupal::service(CustomFormattersTestHooks::class)->ctoolsPluginApi($module, $api);
 }
 
 /**
  * Implements hook_custom_formatters_defaults().
  */
 #[LegacyHook]
-function custom_formatters_test_custom_formatters_defaults() {
+function custom_formatters_test_custom_formatters_defaults(): array {
   return \Drupal::service(CustomFormattersTestHooks::class)->customFormattersDefaults();
 }

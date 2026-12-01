@@ -1,9 +1,12 @@
 <?php
 
+declare(strict_types=1);
+
 namespace Drupal\custom_formatters\Hook;
 
-use Drupal\Core\Routing\RouteMatchInterface;
 use Drupal\Core\Hook\Attribute\Hook;
+use Drupal\Core\Link;
+use Drupal\Core\Routing\RouteMatchInterface;
 use Drupal\Core\StringTranslation\StringTranslationTrait;
 
 /**
@@ -51,6 +54,7 @@ class CustomFormattersHooks {
       'variables' => [
         'content' => NULL,
       ],
+      'initial preprocess' => static::class . ':preprocessFormatterAddList',
     ];
     $themes['formatter_preview'] = [
       'variables' => [
@@ -59,6 +63,30 @@ class CustomFormattersHooks {
       'template' => 'formatter-preview',
     ];
     return $themes;
+  }
+
+  /**
+   * Prepares variables for the list of available formatter types.
+   *
+   * Default template: formatter-add-list.html.twig.
+   *
+   * @param array $variables
+   *   An associative array containing:
+   *   - content: An array of formatter types.
+   */
+  public function preprocessFormatterAddList(array &$variables): void {
+    $variables['types'] = [];
+    if (!empty($variables['content'])) {
+      foreach ($variables['content'] as $type) {
+        $variables['types'][$type['id']] = [
+          'type'        => $type['id'],
+          'add_link'    => Link::createFromRoute($type['label'], 'custom_formatters.add', ['formatter_type' => $type['id']]),
+          'description' => [
+            '#markup' => $type['description'],
+          ],
+        ];
+      }
+    }
   }
 
 }
