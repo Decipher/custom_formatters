@@ -4,20 +4,26 @@ declare(strict_types=1);
 
 namespace Drupal\Tests\custom_formatters\Kernel;
 
+use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\Group;
+use PHPUnit\Framework\Attributes\RunTestsInSeparateProcesses;
 use Drupal\Core\Form\FormState;
 use Drupal\custom_formatters\Entity\Formatter;
 use Drupal\field\Entity\FieldConfig;
 use Drupal\field\Entity\FieldStorageConfig;
 use Drupal\KernelTests\KernelTestBase;
+use Drupal\custom_formatters\Plugin\CustomFormatters\FormatterType\Twig;
 use Drupal\node\Entity\Node;
 use Drupal\node\Entity\NodeType;
 
 /**
  * Tests that the Twig formatter exposes the parent entity in template context.
  *
- * @coversDefaultClass \Drupal\custom_formatters\Plugin\CustomFormatters\FormatterType\Twig
  * @group custom_formatters
  */
+#[CoversClass(Twig::class)]
+#[Group('custom_formatters')]
+#[RunTestsInSeparateProcesses]
 class TwigFormatterEntityContextTest extends KernelTestBase {
 
   /**
@@ -47,7 +53,7 @@ class TwigFormatterEntityContextTest extends KernelTestBase {
     NodeType::create(['type' => 'article'])->save();
     FieldStorageConfig::create([
       'field_name' => 'body',
-      'type' => 'text_with_summary',
+      'type' => 'text_long',
       'entity_type' => 'node',
     ])->save();
     FieldConfig::create([
@@ -60,8 +66,6 @@ class TwigFormatterEntityContextTest extends KernelTestBase {
 
   /**
    * Tests that viewElements() passes entity to the Twig template context.
-   *
-   * @covers ::viewElements
    */
   public function testViewElementsExposesEntity(): void {
     $node = Node::create([
@@ -69,7 +73,6 @@ class TwigFormatterEntityContextTest extends KernelTestBase {
       'title' => 'Test article title',
       'body' => [
         'value' => 'Test body content',
-        'summary' => 'Test summary',
       ],
     ]);
     $node->save();
@@ -80,7 +83,7 @@ class TwigFormatterEntityContextTest extends KernelTestBase {
         'id' => 'twig_entity_test',
         'label' => 'Twig Entity Test',
         'type' => 'twig',
-        'field_types' => ['text_with_summary'],
+        'field_types' => ['text_with_summary', 'text_long'],
         'data' => '{{ entity.label }}',
       ]);
     $formatter->save();
@@ -98,8 +101,6 @@ class TwigFormatterEntityContextTest extends KernelTestBase {
 
   /**
    * Tests that the settings form documents the entity variable.
-   *
-   * @covers ::settingsForm
    */
   public function testSettingsFormDocumentsEntity(): void {
     $formatter = \Drupal::entityTypeManager()
@@ -134,8 +135,6 @@ class TwigFormatterEntityContextTest extends KernelTestBase {
    * branch: if the YAML reverts to entity.toUrl(), Drupal's TwigSandboxPolicy
    * blocks the method call (not in the allowed list, no get/has/is prefix)
    * and viewElements() returns empty markup, failing this test.
-   *
-   * @covers ::viewElements
    */
   public function testEntityLinkRendersUnderSandbox(): void {
     // The example_twig_title optional config is installed automatically once

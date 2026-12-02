@@ -25,7 +25,7 @@ Submit bug reports and feature suggestions, or track changes in the
 
 ## Requirements
 
-- Drupal 10 or 11
+- Drupal 10.3 or later, or 11
 - PHP 8.2+
 
 The following modules are recommended:

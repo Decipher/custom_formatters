@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Drupal\Tests\custom_formatters\Functional;
 
+use Drupal\Tests\custom_formatters\Traits\CreatedUserTrait;
 use Drupal\custom_formatters\FormatterInterface;
 use Drupal\Core\StringTranslation\StringTranslationTrait;
 use Drupal\Tests\field_ui\Traits\FieldUiTestTrait;
@@ -16,6 +17,7 @@ use Drupal\Tests\BrowserTestBase;
  */
 abstract class CustomFormattersTestBase extends BrowserTestBase {
 
+  use CreatedUserTrait;
   use FieldUiTestTrait;
   use StringTranslationTrait;
 
@@ -24,7 +26,7 @@ abstract class CustomFormattersTestBase extends BrowserTestBase {
    *
    * @var \Drupal\Core\Session\AccountInterface
    */
-  protected $adminUser = NULL;
+  protected $adminUser;
 
   /**
    * The custom formatter.
@@ -74,6 +76,7 @@ abstract class CustomFormattersTestBase extends BrowserTestBase {
       'administer node display',
       'administer node form display',
     ]);
+    $admin = $this->asUser($admin);
     $this->adminUser = $admin;
 
     // Ensure relevant configuration present if profile isn't 'standard'.
@@ -112,7 +115,7 @@ abstract class CustomFormattersTestBase extends BrowserTestBase {
     $formatter = \Drupal::entityTypeManager()
       ->getStorage('formatter')
       ->load($name);
-    $message = !empty($message) ? $message : (string) $this->t('Custom Formatter %name found.', ['%name' => $name]);
+    $message = $message === '' || $message === '0' ? (string) $this->t('Custom Formatter %name found.', ['%name' => $name]) : $message;
 
     $this->assertTrue(!is_null($formatter), $message);
 

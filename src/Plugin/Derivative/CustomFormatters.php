@@ -21,24 +21,16 @@ class CustomFormatters extends DeriverBase implements ContainerDeriverInterface 
 
   /**
    * Formatter settings.
-   *
-   * @var array
    */
-  protected $settings = [];
-
-  /**
-   * The formatter dependency builder service.
-   */
-  protected FormatterDependencyBuilder $dependencyBuilder;
+  protected array $settings;
 
   /**
    * CustomFormatters constructor.
    *
-   * @param \Drupal\custom_formatters\FormatterDependencyBuilder $dependency_builder
+   * @param \Drupal\custom_formatters\FormatterDependencyBuilder $dependencyBuilder
    *   The formatter dependency builder service.
    */
-  public function __construct(FormatterDependencyBuilder $dependency_builder) {
-    $this->dependencyBuilder = $dependency_builder;
+  public function __construct(protected FormatterDependencyBuilder $dependencyBuilder) {
     $this->settings = $this->dependencyBuilder->getSettings();
   }
 
@@ -62,7 +54,7 @@ class CustomFormatters extends DeriverBase implements ContainerDeriverInterface 
         $this->derivatives[$formatter->id()]['label'] = $this->getLabel((string) ($formatter->label() ?? ''));
         $field_types = $formatter->get('field_types');
         if (!is_array($field_types)) {
-          $field_types = !empty($field_types) ? [$field_types] : [];
+          $field_types = empty($field_types) ? [] : [$field_types];
         }
         $this->derivatives[$formatter->id()]['field_types'] = $field_types;
         $this->derivatives[$formatter->id()]['formatter'] = $formatter->id();

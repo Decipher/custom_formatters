@@ -65,7 +65,7 @@ class Php extends FormatterTypeBase {
       '#title'         => $this->t('Output <strong>$items</strong> and <strong>$settings</strong> variables'),
       '#default_value' => FALSE,
       '#disabled'      => !$devel_exists,
-      '#description'   => !$devel_exists ? $this->t('Requires Devel module.') : '',
+      '#description'   => $devel_exists ? '' : $this->t('Requires Devel module.'),
     ];
 
     $form['debug_html'] = [
@@ -73,7 +73,7 @@ class Php extends FormatterTypeBase {
       '#title'         => $this->t('Output raw HTML'),
       '#default_value' => FALSE,
       '#disabled'      => !$devel_exists,
-      '#description'   => !$devel_exists ? $this->t('Requires Devel module.') : '',
+      '#description'   => $devel_exists ? '' : $this->t('Requires Devel module.'),
     ];
 
     return $form;
@@ -82,14 +82,14 @@ class Php extends FormatterTypeBase {
   /**
    * {@inheritdoc}
    */
-  public function viewElements(FieldItemListInterface $items, $langcode, array $settings = []) {
+  public function viewElements(FieldItemListInterface $items, $langcode, array $settings = []): array {
     // Extracted for eval scope; $raw_settings['field'] is shorter than
     // $settings['_raw']['field'].
     // phpcs:ignore VariableAnalysis.CodeAnalysis.VariableAnalysis.UnusedVariable,DrupalPractice.CodeAnalysis.VariableAnalysis.UnusedVariable -- used inside eval()
     $raw_settings = $settings['_raw'] ?? [];
     ob_start();
     $output = eval($this->entity->get('data')); // phpcs:ignore Drupal.Functions.DiscouragedFunctions.Discouraged
-    $output = !empty($output) ? $output : ob_get_contents();
+    $output = empty($output) ? ob_get_contents() : $output;
     ob_end_clean();
 
     return empty($output) ? [] : (is_array($output) ? $output : ['#markup' => $output]);

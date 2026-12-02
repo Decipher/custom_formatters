@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace Drupal\Tests\custom_formatters\Functional;
 
+use PHPUnit\Framework\Attributes\Group;
+use PHPUnit\Framework\Attributes\RunTestsInSeparateProcesses;
 use Drupal\Core\Entity\Entity\EntityViewDisplay;
 use Drupal\custom_formatters\Entity\FormatterSetting;
 use Drupal\field\Entity\FieldConfig;
@@ -14,6 +16,8 @@ use Drupal\field\Entity\FieldStorageConfig;
  *
  * @group custom_formatters
  */
+#[Group('custom_formatters')]
+#[RunTestsInSeparateProcesses]
 class FormatterSettingUiTest extends CustomFormattersTestBase {
 
   /**
@@ -35,13 +39,14 @@ class FormatterSettingUiTest extends CustomFormattersTestBase {
       'administer formatter_setting display',
       'administer node display',
     ]);
+    $admin = $this->asUser($admin);
     $this->drupalLogin($admin);
   }
 
   /**
    * Test that Field UI operations appear on the formatter list page.
    */
-  public function testFieldUiOperationsOnFormatterList() {
+  public function testFieldUiOperationsOnFormatterList(): void {
     $formatter = $this->createCustomFormatter([
       'type' => 'html_token',
       'data' => '[node:title]',
@@ -57,7 +62,7 @@ class FormatterSettingUiTest extends CustomFormattersTestBase {
   /**
    * Test that the Manage fields page is accessible for a formatter.
    */
-  public function testManageFieldsPageAccess() {
+  public function testManageFieldsPageAccess(): void {
     $formatter = $this->createCustomFormatter([
       'type' => 'html_token',
       'data' => '[node:title]',
@@ -71,7 +76,7 @@ class FormatterSettingUiTest extends CustomFormattersTestBase {
   /**
    * Test adding a field to a formatter via Field UI.
    */
-  public function testAddFieldToFormatter() {
+  public function testAddFieldToFormatter(): void {
     $formatter = $this->createCustomFormatter([
       'type' => 'html_token',
       'data' => '[node:title]',
@@ -94,7 +99,7 @@ class FormatterSettingUiTest extends CustomFormattersTestBase {
   /**
    * Test that field definitions added via Field UI render in node output.
    */
-  public function testSettingsFormShowsFieldUiFields() {
+  public function testSettingsFormShowsFieldUiFields(): void {
     $formatter = $this->createCustomFormatter([
       'type' => 'html_token',
       'data' => '[formatter_setting:field_custom_text]',
@@ -158,7 +163,7 @@ class FormatterSettingUiTest extends CustomFormattersTestBase {
   /**
    * Test Field UI tabs appear on the formatter edit page.
    */
-  public function testFieldUiTabsOnEditPage() {
+  public function testFieldUiTabsOnEditPage(): void {
     $formatter = $this->createCustomFormatter([
       'type' => 'html_token',
       'data' => '[node:title]',

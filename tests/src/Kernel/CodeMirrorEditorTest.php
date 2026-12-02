@@ -9,6 +9,8 @@ declare(strict_types=1);
 
 namespace Drupal\Tests\custom_formatters\Kernel;
 
+use PHPUnit\Framework\Attributes\Group;
+use PHPUnit\Framework\Attributes\RunTestsInSeparateProcesses;
 use Drupal\Core\Field\FieldItemListInterface;
 use Drupal\Core\Form\FormState;
 use Drupal\custom_formatters\FormatterInterface;
@@ -24,6 +26,8 @@ use Drupal\KernelTests\KernelTestBase;
  *
  * @group custom_formatters
  */
+#[Group('custom_formatters')]
+#[RunTestsInSeparateProcesses]
 class CodeMirrorEditorTest extends KernelTestBase {
 
   /**

@@ -20,26 +20,18 @@ use Symfony\Component\DependencyInjection\ContainerInterface;
 class CustomFormattersSettingsForm extends ConfigFormBase {
 
   /**
-   * The field formatter plugin manager.
-   *
-   * @var \Drupal\Core\Field\FormatterPluginManager
-   */
-  protected $fieldFormatterManager;
-
-  /**
    * Constructs a CustomFormattersSettingsForm object.
    *
-   * @param \Drupal\Core\Field\FormatterPluginManager $field_formatter_manager
+   * @param \Drupal\Core\Field\FormatterPluginManager $fieldFormatterManager
    *   The field formatter plugin manager.
    */
-  public function __construct(FormatterPluginManager $field_formatter_manager) {
-    $this->fieldFormatterManager = $field_formatter_manager;
+  public function __construct(protected FormatterPluginManager $fieldFormatterManager) {
   }
 
   /**
    * {@inheritdoc}
    */
-  public static function create(ContainerInterface $container) {
+  public static function create(ContainerInterface $container): static {
     return new static(
       $container->get('plugin.manager.field.formatter')
     );
@@ -48,14 +40,14 @@ class CustomFormattersSettingsForm extends ConfigFormBase {
   /**
    * {@inheritdoc}
    */
-  public function getFormId() {
+  public function getFormId(): string {
     return 'custom_formatters_settings';
   }
 
   /**
    * {@inheritdoc}
    */
-  protected function getEditableConfigNames() {
+  protected function getEditableConfigNames(): array {
     return ['custom_formatters.settings'];
   }
 
@@ -89,7 +81,7 @@ class CustomFormattersSettingsForm extends ConfigFormBase {
   /**
    * {@inheritdoc}
    */
-  public function validateForm(array &$form, FormStateInterface $form_state) {
+  public function validateForm(array &$form, FormStateInterface $form_state): void {
     if ($form_state->getValue('label_prefix') && empty($form_state->getValue('label_prefix_value'))) {
       $form_state->setErrorByName('label_prefix_value', $this->t('A label prefix must be defined if you wish to use the prefix.'));
     }
@@ -100,7 +92,7 @@ class CustomFormattersSettingsForm extends ConfigFormBase {
   /**
    * {@inheritdoc}
    */
-  public function submitForm(array &$form, FormStateInterface $form_state) {
+  public function submitForm(array &$form, FormStateInterface $form_state): void {
     $this->messenger()->addStatus($this->t('Custom Formatters settings have been updated.'));
 
     $config = $this->config('custom_formatters.settings');

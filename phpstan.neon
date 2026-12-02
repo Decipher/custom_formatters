@@ -19,7 +19,7 @@ parameters:
     - vendor/*
     - node_modules/*
     - ../*/node_modules/*
-    - rector.php
+    - '*rector.php'
     - "*/sites/default/files/*"
 
   ignoreErrors:

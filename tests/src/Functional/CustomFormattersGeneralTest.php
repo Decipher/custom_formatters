@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace Drupal\Tests\custom_formatters\Functional;
 
+use PHPUnit\Framework\Attributes\Group;
+use PHPUnit\Framework\Attributes\RunTestsInSeparateProcesses;
 use Drupal\custom_formatters\Entity\Formatter;
 use Drupal\field\Entity\FieldConfig;
 use Drupal\field\Entity\FieldStorageConfig;
@@ -16,6 +18,8 @@ use Drupal\Tests\TestFileCreationTrait;
  * @coversDefaultClass \Drupal\custom_formatters\FormatterInterface
  * @group custom_formatters
  */
+#[Group('custom_formatters')]
+#[RunTestsInSeparateProcesses]
 class CustomFormattersGeneralTest extends CustomFormattersTestBase {
   use TestFileCreationTrait;
 
@@ -27,7 +31,7 @@ class CustomFormattersGeneralTest extends CustomFormattersTestBase {
   /**
    * Test General UI related functionality.
    */
-  public function testCustomFormattersUi() {
+  public function testCustomFormattersUi(): void {
     // Ensure the Formatters administration is linked in the structure section.
     $this->drupalGet('admin/structure');
     $this->assertSession()->linkByHrefExists('admin/structure/formatters');
@@ -82,7 +86,7 @@ class CustomFormattersGeneralTest extends CustomFormattersTestBase {
    *
    * @todo Add manual creation test.
    */
-  public function testFormatterTypeFormatterPreset() {
+  public function testFormatterTypeFormatterPreset(): void {
     // Create a Custom formatter.
     $this->formatter = $this->createCustomFormatter([
       'type' => 'formatter_preset',
@@ -99,7 +103,7 @@ class CustomFormattersGeneralTest extends CustomFormattersTestBase {
 
     // Ensure Formatter rendered correctly.
     $this->drupalGet($this->node->toUrl());
-    $this->assertTrue(!strstr($this->getSession()->getPage()->getContent(), $this->node->get('body')[0]->get('value')->getValue()) && strstr($this->getSession()->getPage()->getContent(), substr((string) $this->node->get('body')[0]->get('value')->getValue(), 0, 7)), (string) $this->t('Custom formatter output found.'));
+    $this->assertTrue(!strstr($this->getSession()->getPage()->getContent(), (string) $this->node->get('body')[0]->get('value')->getValue()) && strstr($this->getSession()->getPage()->getContent(), substr((string) $this->node->get('body')[0]->get('value')->getValue(), 0, 7)), (string) $this->t('Custom formatter output found.'));
   }
 
   /**
@@ -107,7 +111,7 @@ class CustomFormattersGeneralTest extends CustomFormattersTestBase {
    *
    * @todo Add manual creation test.
    */
-  public function testCustomFormatterTypePhp() {
+  public function testCustomFormatterTypePhp(): void {
     // Create a Custom formatter.
     $text = $this->randomMachineName();
     $this->formatter = $this->createCustomFormatter([
@@ -128,7 +132,7 @@ class CustomFormattersGeneralTest extends CustomFormattersTestBase {
    *
    * @todo Add manual creation test.
    */
-  public function testCustomFormatterTypeTwig() {
+  public function testCustomFormatterTypeTwig(): void {
     // Create a Custom formatter.
     $text = $this->randomMachineName();
     $this->formatter = $this->createCustomFormatter([
@@ -149,7 +153,7 @@ class CustomFormattersGeneralTest extends CustomFormattersTestBase {
    *
    * @covers \Drupal\custom_formatters\Plugin\CustomFormatters\FormatterType\Twig::viewElements
    */
-  public function testTwigFormatterEntityContext() {
+  public function testTwigFormatterEntityContext(): void {
     $twig_template = 'CF-ENTITY-CTX:{{ entity.label }}';
     $this->formatter = $this->createCustomFormatter([
       'type' => 'twig',
@@ -159,7 +163,7 @@ class CustomFormattersGeneralTest extends CustomFormattersTestBase {
     $this->setCustomFormatter((string) $this->formatter->id(), 'body', 'article');
 
     $this->drupalGet($this->node->toUrl());
-    $this->assertSession()->pageTextContains('CF-ENTITY-CTX:' . (string) $this->node->label());
+    $this->assertSession()->pageTextContains('CF-ENTITY-CTX:' . $this->node->label());
   }
 
   /**
@@ -167,7 +171,7 @@ class CustomFormattersGeneralTest extends CustomFormattersTestBase {
    *
    * @todo Add manual creation test.
    */
-  public function testCustomFormatterTypeHtmlToken() {
+  public function testCustomFormatterTypeHtmlToken(): void {
     // Create a Custom formatter.
     $text = $this->randomMachineName();
     $this->formatter = $this->createCustomFormatter([
@@ -189,7 +193,7 @@ class CustomFormattersGeneralTest extends CustomFormattersTestBase {
    * Regression test for issue #3188668
    * - entity properties not loaded from storage.
    */
-  public function testFormatterEntityLoadsPropertiesFromStorage() {
+  public function testFormatterEntityLoadsPropertiesFromStorage(): void {
     $formatter = Formatter::load('test_formatter');
 
     $this->assertNotNull($formatter, 'Formatter loaded successfully.');
@@ -205,7 +209,7 @@ class CustomFormattersGeneralTest extends CustomFormattersTestBase {
    * Regression test for issue #3404747 - undefined array key warning on
    * PHP 8.2 / Drupal 10 when formatter type is not defined.
    */
-  public function testFormatterListBuilderWithUndefinedType() {
+  public function testFormatterListBuilderWithUndefinedType(): void {
     $this->drupalGet('admin/structure/formatters');
     $this->assertSession()->statusCodeEquals(200);
     $this->assertSession()->pageTextContains('Formatters');
@@ -216,7 +220,7 @@ class CustomFormattersGeneralTest extends CustomFormattersTestBase {
    *
    * Regression test for issue #3188668 - edit form crashes due to empty entity.
    */
-  public function testFormatterEditPageLoads() {
+  public function testFormatterEditPageLoads(): void {
     $formatter = $this->createCustomFormatter([
       'type' => 'html_token',
       'label' => 'Editable Formatter',
@@ -233,7 +237,7 @@ class CustomFormattersGeneralTest extends CustomFormattersTestBase {
   /**
    * Test that formatter add page shows Save & Edit button after type selection.
    */
-  public function testFormatterAddPageHasSaveAndEditButton() {
+  public function testFormatterAddPageHasSaveAndEditButton(): void {
     $this->drupalGet('admin/structure/formatters/add/html_token');
     $this->assertSession()->statusCodeEquals(200);
     $this->assertSession()->buttonExists('Save & Edit');
@@ -243,7 +247,7 @@ class CustomFormattersGeneralTest extends CustomFormattersTestBase {
   /**
    * Test Save & Edit redirects to edit form for existing formatter.
    */
-  public function testSaveAndEditExistingFormatterRedirectsToEdit() {
+  public function testSaveAndEditExistingFormatterRedirectsToEdit(): void {
     $formatter = $this->createCustomFormatter([
       'type' => 'html_token',
       'label' => 'Save And Edit Test',
@@ -269,7 +273,7 @@ class CustomFormattersGeneralTest extends CustomFormattersTestBase {
   /**
    * Test Save & Edit creates new formatter and redirects to its edit form.
    */
-  public function testSaveAndEditNewFormatterRedirectsToEdit() {
+  public function testSaveAndEditNewFormatterRedirectsToEdit(): void {
     $this->drupalGet('admin/structure/formatters/add/html_token');
     $this->assertSession()->statusCodeEquals(200);
 
@@ -289,7 +293,7 @@ class CustomFormattersGeneralTest extends CustomFormattersTestBase {
   /**
    * Test default Save button redirects to collection page.
    */
-  public function testDefaultSaveRedirectsToCollection() {
+  public function testDefaultSaveRedirectsToCollection(): void {
     $formatter = $this->createCustomFormatter([
       'type' => 'html_token',
       'label' => 'Collection Redirect Test',
@@ -318,7 +322,7 @@ class CustomFormattersGeneralTest extends CustomFormattersTestBase {
    * presets would render nothing because referenced file entities were never
    * loaded.
    */
-  public function testFormatterPresetWithImageField() {
+  public function testFormatterPresetWithImageField(): void {
     // Create an image field on the article content type.
     FieldStorageConfig::create([
       'field_name' => 'field_image',
@@ -383,7 +387,7 @@ class CustomFormattersGeneralTest extends CustomFormattersTestBase {
    *
    * Regression test for broken D7 code in example_php_image config.
    */
-  public function testPhpEngineExampleImageField() {
+  public function testPhpEngineExampleImageField(): void {
     FieldStorageConfig::create([
       'field_name' => 'field_test_image',
       'type' => 'image',
@@ -435,7 +439,7 @@ class CustomFormattersGeneralTest extends CustomFormattersTestBase {
   /**
    * Test HTMLToken settings form shows proper help, not @TODO text.
    */
-  public function testHtmlTokenSettingsForm() {
+  public function testHtmlTokenSettingsForm(): void {
     $formatter = $this->createCustomFormatter([
       'type' => 'html_token',
       'data' => '[node:title]',
@@ -461,7 +465,7 @@ class CustomFormattersGeneralTest extends CustomFormattersTestBase {
    * [file:url] tokens would not be replaced because the referenced
    * file entity was not included in token data.
    */
-  public function testHtmlTokenFileTokensWithImageField() {
+  public function testHtmlTokenFileTokensWithImageField(): void {
     FieldStorageConfig::create([
       'field_name' => 'field_ht_image',
       'type' => 'image',
@@ -513,7 +517,7 @@ class CustomFormattersGeneralTest extends CustomFormattersTestBase {
   /**
    * Test Twig engine renders image fields.
    */
-  public function testTwigEngineImageField() {
+  public function testTwigEngineImageField(): void {
     FieldStorageConfig::create([
       'field_name' => 'field_twig_image',
       'type' => 'image',

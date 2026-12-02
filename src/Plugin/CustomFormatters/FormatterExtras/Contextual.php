@@ -35,24 +35,21 @@ define('CUSTOM_FORMATTERS_EXTRAS_CONTEXTUAL_ENABLED', 1);
 class Contextual extends FormatterExtrasBase implements ContainerFactoryPluginInterface {
 
   /**
-   * The request stack.
-   *
-   * @var \Symfony\Component\HttpFoundation\RequestStack
-   */
-  protected $requestStack;
-
-  /**
    * {@inheritdoc}
    */
-  public function __construct(array $configuration, $plugin_id, $plugin_definition, RequestStack $request_stack) {
+  public function __construct(
+    array $configuration,
+    $plugin_id,
+    $plugin_definition,
+    protected RequestStack $requestStack,
+  ) {
     parent::__construct($configuration, $plugin_id, $plugin_definition);
-    $this->requestStack = $request_stack;
   }
 
   /**
    * {@inheritdoc}
    */
-  public static function create(ContainerInterface $container, array $configuration, $plugin_id, $plugin_definition) {
+  public static function create(ContainerInterface $container, array $configuration, $plugin_id, $plugin_definition): static {
     return new static(
       $configuration,
       $plugin_id,
@@ -64,7 +61,7 @@ class Contextual extends FormatterExtrasBase implements ContainerFactoryPluginIn
   /**
    * {@inheritdoc}
    */
-  public function settingsForm() {
+  public function settingsForm(): array {
     $form = [];
 
     $form['mode'] = [
@@ -83,14 +80,14 @@ class Contextual extends FormatterExtrasBase implements ContainerFactoryPluginIn
   /**
    * {@inheritdoc}
    */
-  public function settingsSave(array $form, FormStateInterface $form_state) {
+  public function settingsSave(array $form, FormStateInterface $form_state): void {
     $this->entity->setThirdPartySetting('contextual', 'mode', $form_state->getValues()['extras']['contextual']['mode']);
   }
 
   /**
    * {@inheritdoc}
    */
-  public function formatterViewElementsAlter(array &$element) {
+  public function formatterViewElementsAlter(array &$element): void {
     $request_format = $this->requestStack->getCurrentRequest()?->getRequestFormat() ?? 'html';
     if ($request_format === 'html' && $this->entity->getThirdPartySetting('contextual', 'mode', CUSTOM_FORMATTERS_EXTRAS_CONTEXTUAL_ENABLED) == CUSTOM_FORMATTERS_EXTRAS_CONTEXTUAL_ENABLED) {
       // Wrap the first element in a container so contextual links can be added

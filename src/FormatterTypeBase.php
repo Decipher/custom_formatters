@@ -9,6 +9,7 @@ declare(strict_types=1);
 
 namespace Drupal\custom_formatters;
 
+use Drupal\Core\Field\FieldDefinitionInterface;
 use Drupal\Core\Entity\EntityFieldManagerInterface;
 use Drupal\Core\Url;
 use Drupal\Core\Entity\FieldableEntityInterface;
@@ -30,29 +31,19 @@ abstract class FormatterTypeBase extends PluginBase implements FormatterTypeInte
    *
    * @var \Drupal\custom_formatters\FormatterInterface
    */
-  protected $entity = NULL;
-
-  /**
-   * The module handler service.
-   *
-   * @var \Drupal\Core\Extension\ModuleHandlerInterface
-   */
-  protected ModuleHandlerInterface $moduleHandler;
-
-  /**
-   * The entity field manager service.
-   *
-   * @var \Drupal\Core\Entity\EntityFieldManagerInterface
-   */
-  protected EntityFieldManagerInterface $entityFieldManager;
+  protected $entity;
 
   /**
    * {@inheritdoc}
    */
-  public function __construct(array $configuration, $plugin_id, $plugin_definition, ModuleHandlerInterface $module_handler, EntityFieldManagerInterface $entity_field_manager) {
+  public function __construct(
+    array $configuration,
+    $plugin_id,
+    $plugin_definition,
+    protected ModuleHandlerInterface $moduleHandler,
+    protected EntityFieldManagerInterface $entityFieldManager,
+  ) {
     $this->entity = $configuration['entity'];
-    $this->moduleHandler = $module_handler;
-    $this->entityFieldManager = $entity_field_manager;
     parent::__construct($configuration, $plugin_id, $plugin_definition);
   }
 
@@ -102,9 +93,9 @@ abstract class FormatterTypeBase extends PluginBase implements FormatterTypeInte
     }
 
     $fields = $this->entityFieldManager->getFieldDefinitions('formatter_setting', (string) $this->entity->id());
-    $configurable_fields = array_filter($fields, fn($f) => $f instanceof FieldConfigInterface);
+    $configurable_fields = array_filter($fields, fn(FieldDefinitionInterface $f): bool => $f instanceof FieldConfigInterface);
 
-    if (empty($configurable_fields)) {
+    if ($configurable_fields === []) {
       return [];
     }
 
@@ -210,7 +201,7 @@ abstract class FormatterTypeBase extends PluginBase implements FormatterTypeInte
           (string) $this->entity->id(),
         );
         $settings_fields = array_keys(
-          array_filter($fields, fn($f) => $f instanceof FieldConfigInterface),
+          array_filter($fields, fn(FieldDefinitionInterface $f): bool => $f instanceof FieldConfigInterface),
         );
       }
       $element['#attached']['drupalSettings']['customFormatters']['context'] = [
