@@ -4,7 +4,10 @@ declare(strict_types=1);
 
 namespace Drupal\Tests\custom_formatters\Kernel;
 
+use PHPUnit\Framework\Attributes\Group;
+use PHPUnit\Framework\Attributes\RunTestsInSeparateProcesses;
 use Drupal\Component\Uuid\Uuid;
+use Drupal\Core\Cache\Cache;
 use Drupal\Core\Entity\Entity\EntityViewDisplay;
 use Drupal\Core\Entity\EntityTypeManagerInterface;
 use Drupal\Core\Form\FormState;
@@ -23,6 +26,8 @@ use Drupal\node\Entity\NodeType;
  *
  * @group custom_formatters
  */
+#[Group('custom_formatters')]
+#[RunTestsInSeparateProcesses]
 class CustomFormattersPluginTest extends KernelTestBase {
 
   /**
@@ -228,6 +233,44 @@ class CustomFormattersPluginTest extends KernelTestBase {
   }
 
   /**
+   * Tests that cache metadata from rendered settings reaches the output.
+   *
+   * A "time ago" settings field renders with a limited max-age. That max-age
+   * must bubble up to the formatter's render array, or the output is cached
+   * for good and the time shown goes stale.
+   */
+  public function testViewElementsBubblesRenderedSettingsCacheMaxAge(): void {
+    FieldStorageConfig::create([
+      'field_name' => 'field_setting_time',
+      'type' => 'timestamp',
+      'entity_type' => 'formatter_setting',
+    ])->save();
+    FieldConfig::create([
+      'field_name' => 'field_setting_time',
+      'entity_type' => 'formatter_setting',
+      'bundle' => (string) $this->formatter->id(),
+      'label' => 'Time',
+    ])->save();
+    $this->createSettingViewDisplay([
+      'field_setting_time' => ['type' => 'timestamp_ago'],
+    ]);
+
+    $setting = FormatterSetting::create([
+      'formatter' => (string) $this->formatter->id(),
+      'label' => 'Test setting',
+      'field_setting_time' => \Drupal::time()->getRequestTime() - 60,
+    ]);
+    $setting->save();
+    $this->plugin->setSetting('formatter_setting_uuid', $setting->uuid());
+
+    $result = $this->plugin->viewElements($this->node->get('body'), 'en');
+    $this->assertNotEmpty($result);
+    $delta = key($result);
+    $max_age = $result[$delta]['#cache']['max-age'] ?? Cache::PERMANENT;
+    $this->assertNotSame(Cache::PERMANENT, $max_age);
+  }
+
+  /**
    * Tests that loadSettingsFromEntity returns empty when no setting is set.
    */
   public function testLoadSettingsFromEntityEmptyWithoutSetting(): void {
@@ -311,7 +354,7 @@ class CustomFormattersPluginTest extends KernelTestBase {
     NodeType::create(['type' => 'article'])->save();
     FieldStorageConfig::create([
       'field_name' => 'body',
-      'type' => 'text_with_summary',
+      'type' => 'text_long',
       'entity_type' => 'node',
     ])->save();
     FieldConfig::create([
@@ -435,7 +478,6 @@ class CustomFormattersPluginTest extends KernelTestBase {
    */
   private function callProtected(string $method, array $args = []): mixed {
     $ref = new \ReflectionMethod(CustomFormatters::class, $method);
-    $ref->setAccessible(TRUE);
     return $ref->invokeArgs($this->plugin, $args);
   }
 

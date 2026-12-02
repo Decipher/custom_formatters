@@ -9,6 +9,8 @@ declare(strict_types=1);
 
 namespace Drupal\Tests\custom_formatters\Kernel;
 
+use PHPUnit\Framework\Attributes\Group;
+use PHPUnit\Framework\Attributes\RunTestsInSeparateProcesses;
 use Drupal\KernelTests\KernelTestBase;
 
 /**
@@ -23,6 +25,8 @@ use Drupal\KernelTests\KernelTestBase;
  *
  * @group custom_formatters
  */
+#[Group('custom_formatters')]
+#[RunTestsInSeparateProcesses]
 class FormatterConfigExportTest extends KernelTestBase {
 
   /**
@@ -37,6 +41,8 @@ class FormatterConfigExportTest extends KernelTestBase {
    */
   protected function setUp(): void {
     parent::setUp();
+    // Drupal 12 refuses the optional field storages without this schema.
+    $this->installEntitySchema('formatter_setting');
     $this->installConfig('custom_formatters');
   }
 

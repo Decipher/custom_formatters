@@ -26,13 +26,18 @@ include:
 variables:
   SKIP_ESLINT: '1'
   SKIP_STYLELINT: '1'
-#   OPT_IN_TEST_NEXT_MAJOR: '1'
 #   _CURL_TEMPLATES_REF: 'main'
   _SHOW_ENVIRONMENT_VARIABLES: "1"
   _TARGET_PHP: "$CORE_PHP_MIN"
   DRUPAL_CORE: "$CORE_SUPPORTED"
   OPT_IN_TEST_NEXT_MINOR: '1'
-  OPT_IN_TEST_NEXT_MAJOR: "0"
+  OPT_IN_TEST_NEXT_MAJOR: '1'
+  # Run the next major (Drupal 12) jobs on every push and merge request, not
+  # only by hand.
+  _AUTORUN_NEXT_MAJOR: 'push-and-mr'
+  # drupal/insert does not declare Drupal 12 support yet. The next major jobs
+  # install it anyway. The phpunit job needs this too, so it is set here.
+  _LENIENT_ALLOW_LIST: 'insert'
   OPT_IN_TEST_MAX_PHP: "1"
   _PHPUNIT_EXTRA: '--no-coverage --configuration=phpunit.gitlab-ci.xml'
   _PHPUNIT_CONCURRENT: '0'

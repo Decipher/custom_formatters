@@ -20,3 +20,15 @@ services:
   plugin.manager.custom_formatters.formatter_type:
     class: Drupal\custom_formatters\FormatterTypeManager
     parent: default_plugin_manager
+
+  Drupal\custom_formatters\Hook\CustomFormattersHooks:
+    class: Drupal\custom_formatters\Hook\CustomFormattersHooks
+    autowire: true
+
+  Drupal\custom_formatters\Hook\CodemirrorEditorHooks:
+    class: Drupal\custom_formatters\Hook\CodemirrorEditorHooks
+    autowire: true
+
+  Drupal\custom_formatters\Hook\InsertHooks:
+    class: Drupal\custom_formatters\Hook\InsertHooks
+    autowire: true

@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace Drupal\Tests\custom_formatters\Kernel;
 
+use PHPUnit\Framework\Attributes\Group;
+use PHPUnit\Framework\Attributes\RunTestsInSeparateProcesses;
 use Drupal\field\Entity\FieldConfig;
 use Drupal\field\Entity\FieldStorageConfig;
 use Drupal\field\FieldConfigInterface;
@@ -25,6 +27,8 @@ use Drupal\Tests\TestFileCreationTrait;
  * @coversDefaultClass \Drupal\custom_formatters\Plugin\CustomFormatters\FormatterType\FormatterPreset
  * @group custom_formatters
  */
+#[Group('custom_formatters')]
+#[RunTestsInSeparateProcesses]
 class FormatterPresetEntityReferenceTest extends KernelTestBase {
   use TestFileCreationTrait;
 
@@ -52,7 +56,8 @@ class FormatterPresetEntityReferenceTest extends KernelTestBase {
     $this->installEntitySchema('user');
     $this->installEntitySchema('file');
     $this->installSchema('file', ['file_usage']);
-    $this->installSchema('system', ['sequences']);
+    // Drupal 12 refuses the optional field storages without this schema.
+    $this->installEntitySchema('formatter_setting');
     $this->installConfig(['custom_formatters', 'filter', 'image']);
   }
 
@@ -143,7 +148,7 @@ class FormatterPresetEntityReferenceTest extends KernelTestBase {
     NodeType::create(['type' => 'page', 'name' => 'Page'])->save();
     FieldStorageConfig::create([
       'field_name' => 'body',
-      'type' => 'text_with_summary',
+      'type' => 'text_long',
       'entity_type' => 'node',
     ])->save();
     FieldConfig::create([
@@ -170,7 +175,7 @@ class FormatterPresetEntityReferenceTest extends KernelTestBase {
         'id' => 'text_preset_test',
         'label' => 'Text Preset Test',
         'type' => 'formatter_preset',
-        'field_types' => ['text_with_summary'],
+        'field_types' => ['text_with_summary', 'text_long'],
         'data' => [
           'formatter' => 'text_default',
           'settings' => [],

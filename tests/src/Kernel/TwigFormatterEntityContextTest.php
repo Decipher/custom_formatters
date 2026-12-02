@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace Drupal\Tests\custom_formatters\Kernel;
 
+use PHPUnit\Framework\Attributes\Group;
+use PHPUnit\Framework\Attributes\RunTestsInSeparateProcesses;
 use Drupal\Core\Form\FormState;
 use Drupal\custom_formatters\Entity\Formatter;
 use Drupal\field\Entity\FieldConfig;
@@ -18,6 +20,8 @@ use Drupal\node\Entity\NodeType;
  * @coversDefaultClass \Drupal\custom_formatters\Plugin\CustomFormatters\FormatterType\Twig
  * @group custom_formatters
  */
+#[Group('custom_formatters')]
+#[RunTestsInSeparateProcesses]
 class TwigFormatterEntityContextTest extends KernelTestBase {
 
   /**
@@ -42,12 +46,14 @@ class TwigFormatterEntityContextTest extends KernelTestBase {
     parent::setUp();
     $this->installEntitySchema('node');
     $this->installEntitySchema('user');
+    // Drupal 12 refuses the optional field storages without this schema.
+    $this->installEntitySchema('formatter_setting');
     $this->installConfig(['custom_formatters', 'filter']);
 
     NodeType::create(['type' => 'article'])->save();
     FieldStorageConfig::create([
       'field_name' => 'body',
-      'type' => 'text_with_summary',
+      'type' => 'text_long',
       'entity_type' => 'node',
     ])->save();
     FieldConfig::create([
@@ -69,7 +75,6 @@ class TwigFormatterEntityContextTest extends KernelTestBase {
       'title' => 'Test article title',
       'body' => [
         'value' => 'Test body content',
-        'summary' => 'Test summary',
       ],
     ]);
     $node->save();
@@ -80,7 +85,7 @@ class TwigFormatterEntityContextTest extends KernelTestBase {
         'id' => 'twig_entity_test',
         'label' => 'Twig Entity Test',
         'type' => 'twig',
-        'field_types' => ['text_with_summary'],
+        'field_types' => ['text_with_summary', 'text_long'],
         'data' => '{{ entity.label }}',
       ]);
     $formatter->save();

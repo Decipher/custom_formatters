@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace Drupal\Tests\custom_formatters\Kernel;
 
+use PHPUnit\Framework\Attributes\Group;
+use PHPUnit\Framework\Attributes\RunTestsInSeparateProcesses;
 use Drupal\Core\Entity\Entity\EntityViewDisplay;
 use Drupal\Core\Field\FormatterInterface as FieldFormatterInterface;
 use Drupal\custom_formatters\Entity\FormatterSetting;
@@ -24,6 +26,8 @@ use Drupal\node\Entity\NodeType;
  *
  * @group custom_formatters
  */
+#[Group('custom_formatters')]
+#[RunTestsInSeparateProcesses]
 class FormatterSettingsRenderTest extends KernelTestBase {
 
   /**
@@ -367,7 +371,7 @@ class FormatterSettingsRenderTest extends KernelTestBase {
         'id' => $id,
         'label' => 'Test ' . $id,
         'type' => $type,
-        'field_types' => ['text_with_summary'],
+        'field_types' => ['text_with_summary', 'text_long'],
         'data' => $data,
       ]);
     assert($formatter instanceof FormatterInterface);
@@ -405,7 +409,7 @@ class FormatterSettingsRenderTest extends KernelTestBase {
     NodeType::create(['type' => 'article'])->save();
     FieldStorageConfig::create([
       'field_name' => 'body',
-      'type' => 'text_with_summary',
+      'type' => 'text_long',
       'entity_type' => 'node',
     ])->save();
     FieldConfig::create([

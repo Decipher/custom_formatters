@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace Drupal\Tests\custom_formatters\Functional;
 
+use PHPUnit\Framework\Attributes\Group;
+use PHPUnit\Framework\Attributes\RunTestsInSeparateProcesses;
 use Drupal\Core\Field\FormatterInterface;
 use Drupal\file\Entity\File;
 use Drupal\node\Entity\Node;
@@ -18,6 +20,8 @@ use Drupal\Tests\TestFileCreationTrait;
  *
  * @group custom_formatters
  */
+#[Group('custom_formatters')]
+#[RunTestsInSeparateProcesses]
 class InsertIntegrationTest extends CustomFormattersTestBase {
 
   use TestFileCreationTrait;
@@ -42,18 +46,6 @@ class InsertIntegrationTest extends CustomFormattersTestBase {
     'node',
     'text',
   ];
-
-  /**
-   * {@inheritdoc}
-   */
-  protected function setUp(): void {
-    parent::setUp();
-
-    // Load the insert integration file so its functions are available
-    // for direct invocation in tests.
-    require_once \Drupal::root() . '/' . \Drupal::service('extension.list.module')
-      ->getPath('custom_formatters') . '/modules/insert.inc';
-  }
 
   /**
    * Test the style registration and field-type filtering logic.

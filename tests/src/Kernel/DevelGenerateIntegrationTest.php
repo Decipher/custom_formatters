@@ -9,6 +9,10 @@ declare(strict_types=1);
 
 namespace Drupal\Tests\custom_formatters\Kernel;
 
+use PHPUnit\Framework\Attributes\Group;
+use PHPUnit\Framework\Attributes\RunTestsInSeparateProcesses;
+use Drupal\Component\Utility\DeprecationHelper;
+use Drupal\node\NodeAccessRebuild;
 use Drupal\custom_formatters\DevelGenerateIntegration;
 use Drupal\field\Entity\FieldConfig;
 use Drupal\field\Entity\FieldStorageConfig;
@@ -19,6 +23,8 @@ use Drupal\KernelTests\KernelTestBase;
  *
  * @group custom_formatters
  */
+#[Group('custom_formatters')]
+#[RunTestsInSeparateProcesses]
 class DevelGenerateIntegrationTest extends KernelTestBase {
 
   /**
@@ -44,11 +50,13 @@ class DevelGenerateIntegrationTest extends KernelTestBase {
    */
   protected function setUp(): void {
     parent::setUp();
+    // Drupal 12 refuses the optional field storages without this schema.
+    $this->installEntitySchema('formatter_setting');
     $this->installConfig(['custom_formatters', 'filter', 'node']);
     $this->installEntitySchema('node');
     $this->installEntitySchema('user');
     $this->installSchema('node', 'node_access');
-    node_access_rebuild();
+    DeprecationHelper::backwardsCompatibleCall(\Drupal::VERSION, '11.4.0', fn() => \Drupal::service(NodeAccessRebuild::class)->rebuild(), fn() => node_access_rebuild());
 
     /** @var \Drupal\node\NodeTypeInterface $node_type */
     $node_type = $this->container->get('entity_type.manager')
@@ -62,7 +70,7 @@ class DevelGenerateIntegrationTest extends KernelTestBase {
       FieldStorageConfig::create([
         'field_name' => 'body',
         'entity_type' => 'node',
-        'type' => 'text_with_summary',
+        'type' => 'text_long',
         'settings' => [],
         'cardinality' => 1,
       ])->save();
@@ -195,7 +203,6 @@ class DevelGenerateIntegrationTest extends KernelTestBase {
   public function testGetBundleLabel(): void {
     $ref = new \ReflectionClass($this->service);
     $method = $ref->getMethod('getBundleLabel');
-    $method->setAccessible(TRUE);
 
     $label = $method->invoke($this->service, 'node', 'article');
     $this->assertEquals('Article', $label);
@@ -207,7 +214,6 @@ class DevelGenerateIntegrationTest extends KernelTestBase {
   public function testGetBundleLabelFallback(): void {
     $ref = new \ReflectionClass($this->service);
     $method = $ref->getMethod('getBundleLabel');
-    $method->setAccessible(TRUE);
 
     $label = $method->invoke($this->service, 'node', 'nonexistent');
     $this->assertEquals('nonexistent', $label);

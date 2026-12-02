@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace Drupal\Tests\custom_formatters\Kernel;
 
+use PHPUnit\Framework\Attributes\Group;
+use PHPUnit\Framework\Attributes\RunTestsInSeparateProcesses;
 use Drupal\Core\Form\FormState;
 use Drupal\custom_formatters\Entity\FormatterSetting;
 use Drupal\custom_formatters\Form\FormatterForm;
@@ -24,6 +26,8 @@ use Drupal\node\Entity\NodeType;
  *
  * @group custom_formatters
  */
+#[Group('custom_formatters')]
+#[RunTestsInSeparateProcesses]
 class FormatterSettingEdgeCasesTest extends KernelTestBase {
 
   /**
@@ -71,7 +75,7 @@ class FormatterSettingEdgeCasesTest extends KernelTestBase {
     NodeType::create(['type' => 'article'])->save();
     FieldStorageConfig::create([
       'field_name' => 'body',
-      'type' => 'text_with_summary',
+      'type' => 'text_long',
       'entity_type' => 'node',
     ])->save();
     FieldConfig::create([
@@ -114,7 +118,6 @@ class FormatterSettingEdgeCasesTest extends KernelTestBase {
     \assert($type instanceof FormatterTypeBase);
 
     $ref = new \ReflectionMethod(FormatterTypeBase::class, 'buildSettingsReference');
-    $ref->setAccessible(TRUE);
     $result = $ref->invoke($type);
     $this->assertSame([], $result, 'buildSettingsReference should return empty when entity has no ID.');
   }
@@ -130,7 +133,6 @@ class FormatterSettingEdgeCasesTest extends KernelTestBase {
     \assert($formatter_type instanceof FormatterTypeBase);
 
     $ref = new \ReflectionMethod(FormatterTypeBase::class, 'buildSettingsReference');
-    $ref->setAccessible(TRUE);
     $result = $ref->invoke($formatter_type);
 
     $this->assertArrayHasKey('table', $result, 'Result must include a table.');
@@ -163,7 +165,7 @@ class FormatterSettingEdgeCasesTest extends KernelTestBase {
         'id' => 'preset_debug_test',
         'label' => 'Preset debug',
         'type' => 'formatter_preset',
-        'field_types' => ['text_with_summary'],
+        'field_types' => ['text_with_summary', 'text_long'],
         'data' => [
           'formatter' => 'text_default',
           'settings' => [],

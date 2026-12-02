@@ -9,6 +9,8 @@ declare(strict_types=1);
 
 namespace Drupal\Tests\custom_formatters\Kernel;
 
+use PHPUnit\Framework\Attributes\Group;
+use PHPUnit\Framework\Attributes\RunTestsInSeparateProcesses;
 use Drupal\custom_formatters\FormatterInterface;
 use Drupal\custom_formatters\Plugin\CustomFormatters\FormatterExtras\Contextual;
 use Drupal\KernelTests\KernelTestBase;
@@ -23,6 +25,8 @@ use Symfony\Component\HttpFoundation\Request;
  *
  * @group custom_formatters
  */
+#[Group('custom_formatters')]
+#[RunTestsInSeparateProcesses]
 class ContextualExportTest extends KernelTestBase {
 
   /**
@@ -37,6 +41,8 @@ class ContextualExportTest extends KernelTestBase {
    */
   protected function setUp(): void {
     parent::setUp();
+    // Drupal 12 refuses the optional field storages without this schema.
+    $this->installEntitySchema('formatter_setting');
     $this->installConfig('custom_formatters');
   }
 
