@@ -96,6 +96,23 @@ jobs:
           composer global config --no-plugins allow-plugins.mglaman/composer-drupal-lenient true
           composer global require mglaman/composer-drupal-lenient
 
+      # CodeMirror Editor requires JavaScript Cookie, which has no release for
+      # Drupal 12 yet. Drupal 12 builds install it through the lenient plugin,
+      # from source, and apply the change from
+      # https://git.drupalcode.org/project/js_cookie/-/merge_requests/4 until a
+      # release includes it. The packaged release has extra lines in its info
+      # file, so the patch only applies to the source. Older cores keep the
+      # release that declares them.
+      - name: Patch JavaScript Cookie for Drupal 12
+        if: ${{ startsWith(matrix.drupal-version, '12') }}
+        run: |
+          jq '.extra["drupal-lenient"]["allowed-list"] += ["drupal/js_cookie"]
+            | .config["preferred-install"]["drupal/js_cookie"] = "source"
+            | .extra.patches["drupal/js_cookie"] = {
+              "Drupal 12 compatibility, https://git.drupalcode.org/project/js_cookie/-/merge_requests/4": "https://git.drupalcode.org/project/js_cookie/-/commit/bd934bdb75fcb25ccc045eacd3a4c36c00d93362.diff"
+            }' composer.dev.json > composer.dev.json.tmp
+          mv composer.dev.json.tmp composer.dev.json
+
       - name: Install the tooling
         run: ./scripts/eddy-tooling
         env:
@@ -253,6 +270,23 @@ jobs:
         run: |
           composer global config --no-plugins allow-plugins.mglaman/composer-drupal-lenient true
           composer global require mglaman/composer-drupal-lenient
+
+      # CodeMirror Editor requires JavaScript Cookie, which has no release for
+      # Drupal 12 yet. Drupal 12 builds install it through the lenient plugin,
+      # from source, and apply the change from
+      # https://git.drupalcode.org/project/js_cookie/-/merge_requests/4 until a
+      # release includes it. The packaged release has extra lines in its info
+      # file, so the patch only applies to the source. Older cores keep the
+      # release that declares them.
+      - name: Patch JavaScript Cookie for Drupal 12
+        if: ${{ startsWith(matrix.drupal-version, '12') }}
+        run: |
+          jq '.extra["drupal-lenient"]["allowed-list"] += ["drupal/js_cookie"]
+            | .config["preferred-install"]["drupal/js_cookie"] = "source"
+            | .extra.patches["drupal/js_cookie"] = {
+              "Drupal 12 compatibility, https://git.drupalcode.org/project/js_cookie/-/merge_requests/4": "https://git.drupalcode.org/project/js_cookie/-/commit/bd934bdb75fcb25ccc045eacd3a4c36c00d93362.diff"
+            }' composer.dev.json > composer.dev.json.tmp
+          mv composer.dev.json.tmp composer.dev.json
 
       - name: Install the tooling
         run: ./scripts/eddy-tooling
