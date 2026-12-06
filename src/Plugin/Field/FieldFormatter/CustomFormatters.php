@@ -401,7 +401,8 @@ class CustomFormatters extends FormatterBase {
       $field_renderer = $view_display->getRenderer($field_name);
       if ($field_renderer instanceof FieldFormatterInterface) {
         foreach ($field_renderer->viewElements($field_item_list, $langcode) as $element) {
-          $metadata->merge(CacheableMetadata::createFromRenderArray($element));
+          // merge() returns a new object, so keep its result.
+          $metadata = $metadata->merge(CacheableMetadata::createFromRenderArray($element));
           $rendered .= (string) $this->renderer->renderInIsolation($element);
         }
       }
