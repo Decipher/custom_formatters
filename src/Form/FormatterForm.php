@@ -9,6 +9,7 @@ declare(strict_types=1);
 
 namespace Drupal\custom_formatters\Form;
 
+use Drupal\Core\Field\FieldDefinitionInterface;
 use Drupal\Core\Entity\EntityFieldManagerInterface;
 use Drupal\Core\Entity\EntityForm;
 use Drupal\Core\Entity\Display\EntityFormDisplayInterface;
@@ -44,96 +45,40 @@ class FormatterForm extends EntityForm {
   protected $entity;
 
   /**
-   * Formatter extras plugin manager.
-   *
-   * @var \Drupal\custom_formatters\FormatterExtrasManager
-   */
-  protected $formatterExtrasManager;
-
-  /**
-   * Field formatter plugin manager.
-   *
-   * @var \Drupal\Core\Field\FormatterPluginManager
-   */
-  protected $fieldFormatterManager;
-
-  /**
-   * Field type plugin manager.
-   *
-   * @var \Drupal\Core\Field\FieldTypePluginManagerInterface
-   */
-  protected $fieldTypeManager;
-
-  /**
-   * The entity field manager service.
-   *
-   * @var \Drupal\Core\Entity\EntityFieldManagerInterface
-   */
-  protected $entityFieldManager;
-
-  /**
-   * The entity type bundle info service.
-   *
-   * @var \Drupal\Core\Entity\EntityTypeBundleInfoInterface
-   */
-  protected $entityTypeBundleInfo;
-
-  /**
-   * The renderer service.
-   *
-   * @var \Drupal\Core\Render\RendererInterface
-   */
-  protected $renderer;
-
-  /**
-   * The Devel dumper service, or NULL if Devel is not installed.
-   *
-   * @var \Drupal\devel\DevelDumperManagerInterface|null
-   */
-  protected $develDumper = NULL;
-
-  /**
-   * The Devel Generate integration service, or NULL if not available.
-   *
-   * @var \Drupal\custom_formatters\DevelGenerateIntegration|null
-   */
-  protected $develGenerateIntegration = NULL;
-
-  /**
    * Constructs a FormatterForm object.
    *
-   * @param \Drupal\custom_formatters\FormatterExtrasManager $formatter_extras_manager
+   * @param \Drupal\custom_formatters\FormatterExtrasManager $formatterExtrasManager
    *   The formatter extras plugin manager.
-   * @param \Drupal\Core\Field\FormatterPluginManager $field_formatter_manager
+   * @param \Drupal\Core\Field\FormatterPluginManager $fieldFormatterManager
    *   The field formatter plugin manager.
-   * @param \Drupal\Core\Field\FieldTypePluginManagerInterface $field_type_manager
+   * @param \Drupal\Core\Field\FieldTypePluginManagerInterface $fieldTypeManager
    *   The field type plugin manager.
-   * @param \Drupal\Core\Entity\EntityFieldManagerInterface $entity_field_manager
+   * @param \Drupal\Core\Entity\EntityFieldManagerInterface $entityFieldManager
    *   The entity field manager service.
-   * @param \Drupal\Core\Entity\EntityTypeBundleInfoInterface $entity_type_bundle_info
+   * @param \Drupal\Core\Entity\EntityTypeBundleInfoInterface $entityTypeBundleInfo
    *   The entity type bundle info service.
    * @param \Drupal\Core\Render\RendererInterface $renderer
    *   The renderer service.
-   * @param \Drupal\devel\DevelDumperManagerInterface|null $devel_dumper
+   * @param \Drupal\devel\DevelDumperManagerInterface|null $develDumper
    *   The Devel dumper service, or NULL if Devel is not installed.
-   * @param \Drupal\custom_formatters\DevelGenerateIntegration|null $devel_generate_integration
+   * @param \Drupal\custom_formatters\DevelGenerateIntegration|null $develGenerateIntegration
    *   The Devel Generate integration service, or NULL if not available.
    */
-  public function __construct(FormatterExtrasManager $formatter_extras_manager, FormatterPluginManager $field_formatter_manager, FieldTypePluginManagerInterface $field_type_manager, EntityFieldManagerInterface $entity_field_manager, EntityTypeBundleInfoInterface $entity_type_bundle_info, RendererInterface $renderer, $devel_dumper = NULL, $devel_generate_integration = NULL) {
-    $this->formatterExtrasManager = $formatter_extras_manager;
-    $this->fieldTypeManager = $field_type_manager;
-    $this->fieldFormatterManager = $field_formatter_manager;
-    $this->entityFieldManager = $entity_field_manager;
-    $this->entityTypeBundleInfo = $entity_type_bundle_info;
-    $this->renderer = $renderer;
-    $this->develDumper = $devel_dumper;
-    $this->develGenerateIntegration = $devel_generate_integration;
-  }
+  public function __construct(
+    protected FormatterExtrasManager $formatterExtrasManager,
+    protected FormatterPluginManager $fieldFormatterManager,
+    protected FieldTypePluginManagerInterface $fieldTypeManager,
+    protected EntityFieldManagerInterface $entityFieldManager,
+    protected EntityTypeBundleInfoInterface $entityTypeBundleInfo,
+    protected RendererInterface $renderer,
+    protected $develDumper = NULL,
+    protected $develGenerateIntegration = NULL,
+  ) {}
 
   /**
    * {@inheritdoc}
    */
-  public static function create(ContainerInterface $container) {
+  public static function create(ContainerInterface $container): static {
     // The Devel dumper service is optional. When the Devel module is not
     // installed, the service won't exist and NULL is returned instead.
     // This avoids hard-coding a dependency on an optional module.
@@ -195,7 +140,7 @@ class FormatterForm extends EntityForm {
     $form['id'] = [
       '#type'          => 'machine_name',
       '#machine_name'  => [
-        'exists'          => '\Drupal\custom_formatters\Entity\Formatter::load',
+        'exists'          => Formatter::class . '::load',
         'source'          => ['label'],
         'replace_pattern' => '[^a-z0-9_]+',
         'replace'         => '_',
@@ -321,7 +266,7 @@ class FormatterForm extends EntityForm {
       $entity_options = ['devel_generate' => $this->t('Devel generate')] + $entity_options;
     }
 
-    $preview_disabled = empty($entity_options);
+    $preview_disabled = $entity_options === [];
 
     if ($entity_id !== NULL && !isset($entity_options[$entity_id])) {
       $entity_id = $devel_generate ? 'devel_generate' : (key($entity_options) ?: NULL);
@@ -359,7 +304,7 @@ class FormatterForm extends EntityForm {
       '#default_value'      => $bundle,
       '#empty_option'       => $this->t('- Select -'),
       '#validated'          => TRUE,
-      '#disabled'           => empty($bundle_options),
+      '#disabled'           => $bundle_options === [],
       '#ajax'               => [
         'callback' => '::previewSelectsAjax',
         'wrapper'  => 'preview-selects-wrapper',
@@ -371,11 +316,11 @@ class FormatterForm extends EntityForm {
       '#title'              => $this->t('Field'),
       '#options'            => $field_options,
       '#default_value'      => $field_name,
-      '#empty_option'       => empty($field_options) && !empty($bundle_options)
+      '#empty_option'       => $field_options === [] && $bundle_options !== []
         ? $this->t('No fields')
         : $this->t('- Select -'),
       '#validated'          => TRUE,
-      '#disabled'           => empty($field_options),
+      '#disabled'           => $field_options === [],
       '#ajax'               => [
         'callback' => '::previewSelectsAjax',
         'wrapper'  => 'preview-selects-wrapper',
@@ -387,7 +332,7 @@ class FormatterForm extends EntityForm {
       '#title'              => $this->t('Entity'),
       '#options'            => $entity_options,
       '#default_value'      => $entity_id,
-      '#empty_option'       => $preview_disabled && !empty($field_options)
+      '#empty_option'       => $preview_disabled && $field_options !== []
         ? $this->t('No data')
         : $this->t('- Select -'),
       '#validated'          => TRUE,
@@ -429,9 +374,9 @@ class FormatterForm extends EntityForm {
     // ensures widget values end up at ['preview', 'settings', $field_name]
     // in form_state rather than at root level.
     $fields = $this->entityFieldManager->getFieldDefinitions('formatter_setting', (string) $this->entity->id());
-    $configurable_fields = array_filter($fields, fn($f) => $f instanceof FieldConfigInterface);
+    $configurable_fields = array_filter($fields, fn(FieldDefinitionInterface $f): bool => $f instanceof FieldConfigInterface);
 
-    if (!empty($configurable_fields)) {
+    if ($configurable_fields !== []) {
       $fieldset['settings'] = [
         '#type' => 'fieldset',
         '#title' => $this->t('Formatter settings'),
@@ -498,9 +443,9 @@ class FormatterForm extends EntityForm {
 
     $entity_field_manager = \Drupal::service('entity_field.manager');
     $fields = $entity_field_manager->getFieldDefinitions('formatter_setting', (string) $formatter->id());
-    $configurable_fields = array_filter($fields, fn($f) => $f instanceof FieldConfigInterface);
+    $configurable_fields = array_filter($fields, fn(FieldDefinitionInterface $f): bool => $f instanceof FieldConfigInterface);
 
-    if (empty($configurable_fields)) {
+    if ($configurable_fields === []) {
       return $element;
     }
 
@@ -773,7 +718,7 @@ class FormatterForm extends EntityForm {
     $form_display->extractFormValues($preview_setting_entity, $settings_element, $form_state);
 
     $fields = $this->entityFieldManager->getFieldDefinitions('formatter_setting', (string) $this->entity->id());
-    $configurable_fields = array_filter($fields, fn($f) => $f instanceof FieldConfigInterface);
+    $configurable_fields = array_filter($fields, fn(FieldDefinitionInterface $f): bool => $f instanceof FieldConfigInterface);
 
     $view_display = EntityViewDisplay::collectRenderDisplay($preview_setting_entity, 'default');
 
@@ -833,7 +778,7 @@ class FormatterForm extends EntityForm {
   protected function buildPreviewOutput(array $elements, FieldItemListInterface $items, string $entity_type_id, string $bundle, string $field_name, FieldableEntityInterface $entity, array $settings, bool $toggle, FormatterTypeInterface $formatter_type, array $preview_settings = []): array {
     $output = [];
 
-    if ($toggle && !empty($elements)) {
+    if ($toggle && $elements !== []) {
       $field_definitions = $this->entityFieldManager->getFieldDefinitions($entity_type_id, $bundle);
       $field_definition = $field_definitions[$field_name] ?? NULL;
 
@@ -1002,7 +947,7 @@ class FormatterForm extends EntityForm {
     $query->exists($field_name);
 
     $ids = array_keys($query->range(0, 500)->execute());
-    if (empty($ids)) {
+    if ($ids === []) {
       return $options;
     }
 
@@ -1026,7 +971,7 @@ class FormatterForm extends EntityForm {
    * @return array
    *   A renderable form array of extras settings.
    */
-  public function getFormatterExtrasForm() {
+  public function getFormatterExtrasForm(): array {
     $form = [];
 
     $definitions = $this->formatterExtrasManager->getDefinitions();
@@ -1034,7 +979,7 @@ class FormatterForm extends EntityForm {
       foreach ($definitions as $definition) {
         $extras_form = $this->formatterExtrasManager->invoke($definition['id'], 'settingsForm', $this->entity);
 
-        if (is_array($extras_form) && !empty($extras_form)) {
+        if (is_array($extras_form) && $extras_form !== []) {
           $form[$definition['id']] = $extras_form;
 
           $form[$definition['id']]['#type'] = 'details';
@@ -1080,7 +1025,7 @@ class FormatterForm extends EntityForm {
   /**
    * Submit handler for "Save & Edit" button.
    */
-  public function saveAndEdit(array $form, FormStateInterface $form_state) {
+  public function saveAndEdit(array $form, FormStateInterface $form_state): void {
     $this->save($form, $form_state);
     $form_state->setIgnoreDestination(TRUE);
     $form_state->setRedirectUrl($this->entity->toUrl('edit-form'));
@@ -1154,7 +1099,7 @@ class FormatterForm extends EntityForm {
    * @return array
    *   Array of field types grouped by their providers.
    */
-  protected function getFieldTypes() {
+  protected function getFieldTypes(): array {
     $options = [];
 
     $field_types = $this->fieldTypeManager->getDefinitions();
@@ -1185,7 +1130,7 @@ class FormatterForm extends EntityForm {
   public static function populateMissingFormDisplayComponents(EntityFormDisplayInterface $form_display, string $formatter_id): void {
     $entity_field_manager = \Drupal::service('entity_field.manager');
     $fields = $entity_field_manager->getFieldDefinitions('formatter_setting', $formatter_id);
-    $configurable_fields = array_filter($fields, fn($f) => $f instanceof FieldConfigInterface);
+    $configurable_fields = array_filter($fields, fn(FieldDefinitionInterface $f): bool => $f instanceof FieldConfigInterface);
 
     $weight = 0;
     foreach ($configurable_fields as $field_name => $field_definition) {

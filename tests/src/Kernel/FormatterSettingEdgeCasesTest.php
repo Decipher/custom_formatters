@@ -4,6 +4,9 @@ declare(strict_types=1);
 
 namespace Drupal\Tests\custom_formatters\Kernel;
 
+use PHPUnit\Framework\Attributes\DataProvider;
+use PHPUnit\Framework\Attributes\Group;
+use PHPUnit\Framework\Attributes\RunTestsInSeparateProcesses;
 use Drupal\Core\Form\FormState;
 use Drupal\custom_formatters\Entity\FormatterSetting;
 use Drupal\custom_formatters\Form\FormatterForm;
@@ -24,6 +27,8 @@ use Drupal\node\Entity\NodeType;
  *
  * @group custom_formatters
  */
+#[Group('custom_formatters')]
+#[RunTestsInSeparateProcesses]
 class FormatterSettingEdgeCasesTest extends KernelTestBase {
 
   /**
@@ -71,7 +76,7 @@ class FormatterSettingEdgeCasesTest extends KernelTestBase {
     NodeType::create(['type' => 'article'])->save();
     FieldStorageConfig::create([
       'field_name' => 'body',
-      'type' => 'text_with_summary',
+      'type' => 'text_long',
       'entity_type' => 'node',
     ])->save();
     FieldConfig::create([
@@ -114,7 +119,6 @@ class FormatterSettingEdgeCasesTest extends KernelTestBase {
     \assert($type instanceof FormatterTypeBase);
 
     $ref = new \ReflectionMethod(FormatterTypeBase::class, 'buildSettingsReference');
-    $ref->setAccessible(TRUE);
     $result = $ref->invoke($type);
     $this->assertSame([], $result, 'buildSettingsReference should return empty when entity has no ID.');
   }
@@ -130,7 +134,6 @@ class FormatterSettingEdgeCasesTest extends KernelTestBase {
     \assert($formatter_type instanceof FormatterTypeBase);
 
     $ref = new \ReflectionMethod(FormatterTypeBase::class, 'buildSettingsReference');
-    $ref->setAccessible(TRUE);
     $result = $ref->invoke($formatter_type);
 
     $this->assertArrayHasKey('table', $result, 'Result must include a table.');
@@ -163,7 +166,7 @@ class FormatterSettingEdgeCasesTest extends KernelTestBase {
         'id' => 'preset_debug_test',
         'label' => 'Preset debug',
         'type' => 'formatter_preset',
-        'field_types' => ['text_with_summary'],
+        'field_types' => ['text_with_summary', 'text_long'],
         'data' => [
           'formatter' => 'text_default',
           'settings' => [],
@@ -186,6 +189,58 @@ class FormatterSettingEdgeCasesTest extends KernelTestBase {
     $this->assertIsArray($result);
     $this->assertArrayHasKey('items', $result);
     $this->assertArrayHasKey('settings', $result);
+  }
+
+  /**
+   * Tests that the preview debug options are locked without Devel.
+   *
+   * @param string $type
+   *   The formatter type plugin ID.
+   * @param string[] $expected_keys
+   *   The debug options the formatter type offers.
+   *
+   * @dataProvider providerPreviewSettingsFormWithoutDevel
+   */
+  #[DataProvider('providerPreviewSettingsFormWithoutDevel')]
+  public function testPreviewSettingsFormWithoutDevel(string $type, array $expected_keys): void {
+    $this->assertFalse(\Drupal::moduleHandler()->moduleExists('devel'));
+
+    $formatter = \Drupal::entityTypeManager()
+      ->getStorage('formatter')
+      ->create([
+        'id' => 'preview_settings_test',
+        'label' => 'Preview settings',
+        'type' => $type,
+        'field_types' => ['text_long'],
+      ]);
+    \assert($formatter instanceof FormatterInterface);
+    $formatter_type = $formatter->getFormatterType();
+    \assert($formatter_type instanceof FormatterTypeBase);
+
+    $form = $formatter_type->previewSettingsForm();
+
+    $this->assertSame($expected_keys, array_keys($form));
+    foreach ($form as $key => $element) {
+      $this->assertSame('checkbox', $element['#type'], "The $key option must be a checkbox.");
+      $this->assertFalse($element['#default_value'], "The $key option must be off by default.");
+      $this->assertTrue($element['#disabled'], "The $key option must be disabled without Devel.");
+      $this->assertSame('Requires Devel module.', (string) $element['#description']);
+    }
+  }
+
+  /**
+   * Provides each formatter type with its preview debug options.
+   *
+   * @return array<string, array{string, string[]}>
+   *   The formatter type plugin ID and its expected option keys.
+   */
+  public static function providerPreviewSettingsFormWithoutDevel(): array {
+    return [
+      'formatter preset' => ['formatter_preset', ['debug_html']],
+      'html and token' => ['html_token', ['debug_variables', 'debug_html']],
+      'php' => ['php', ['debug_variables', 'debug_html']],
+      'twig' => ['twig', ['debug_variables', 'debug_html']],
+    ];
   }
 
   /**

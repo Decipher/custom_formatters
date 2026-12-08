@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace Drupal\Tests\custom_formatters\Kernel;
 
+use PHPUnit\Framework\Attributes\Group;
+use PHPUnit\Framework\Attributes\RunTestsInSeparateProcesses;
 use Drupal\Component\Uuid\Uuid;
 use Drupal\Core\Entity\Entity\EntityViewDisplay;
 use Drupal\Core\Entity\EntityTypeManagerInterface;
@@ -23,6 +25,8 @@ use Drupal\node\Entity\NodeType;
  *
  * @group custom_formatters
  */
+#[Group('custom_formatters')]
+#[RunTestsInSeparateProcesses]
 class CustomFormattersPluginTest extends KernelTestBase {
 
   /**
@@ -41,7 +45,7 @@ class CustomFormattersPluginTest extends KernelTestBase {
   /**
    * The field formatter plugin under test.
    */
-  private CustomFormatters $plugin;
+  private CustomFormatters $customFormatters;
 
   /**
    * The formatter config entity used in tests.
@@ -72,14 +76,14 @@ class CustomFormattersPluginTest extends KernelTestBase {
 
     $this->formatter = $this->createFormatter();
     $this->node = $this->createNodeWithBody();
-    $this->plugin = $this->createPluginInstance();
+    $this->customFormatters = $this->createPluginInstance();
   }
 
   /**
    * Tests that default settings includes an empty formatter_setting_uuid.
    */
   public function testDefaultSettings(): void {
-    $this->assertSame('', $this->plugin->defaultSettings()['formatter_setting_uuid']);
+    $this->assertSame('', $this->customFormatters->defaultSettings()['formatter_setting_uuid']);
   }
 
   /**
@@ -107,7 +111,7 @@ class CustomFormattersPluginTest extends KernelTestBase {
     $this->formatter->delete();
     \Drupal::service('plugin.manager.field.formatter')->clearCachedDefinitions();
 
-    $result = $this->plugin->viewElements($this->node->get('body'), 'en');
+    $result = $this->customFormatters->viewElements($this->node->get('body'), 'en');
     $this->assertSame([], $result);
   }
 
@@ -116,9 +120,9 @@ class CustomFormattersPluginTest extends KernelTestBase {
    */
   public function testViewElementsIncludesSettingsCacheTags(): void {
     $setting = $this->createFormatterSetting('test_value');
-    $this->plugin->setSetting('formatter_setting_uuid', $setting->uuid());
+    $this->customFormatters->setSetting('formatter_setting_uuid', $setting->uuid());
 
-    $result = $this->plugin->viewElements($this->node->get('body'), 'en');
+    $result = $this->customFormatters->viewElements($this->node->get('body'), 'en');
     $this->assertNotEmpty($result);
     $delta = key($result);
     $cache_tags = $result[$delta]['#cache']['tags'];
@@ -129,7 +133,7 @@ class CustomFormattersPluginTest extends KernelTestBase {
    * Tests that settingsForm returns empty when no configurable fields exist.
    */
   public function testSettingsFormEmptyWithoutFields(): void {
-    $result = $this->plugin->settingsForm([], new FormState());
+    $result = $this->customFormatters->settingsForm([], new FormState());
     $this->assertSame([], $result);
   }
 
@@ -139,9 +143,57 @@ class CustomFormattersPluginTest extends KernelTestBase {
   public function testSettingsFormWithConfigurableFields(): void {
     $this->addSettingField();
     $form_state = new FormState();
-    $result = $this->plugin->settingsForm([], $form_state);
+    $result = $this->customFormatters->settingsForm([], $form_state);
     $this->assertArrayHasKey('formatter_setting_uuid', $result);
     $this->assertArrayHasKey('formatter_setting', $result);
+  }
+
+  /**
+   * Tests that settingsForm shows an error when the settings cannot be loaded.
+   *
+   * A site that has not run its database updates has no formatter_setting
+   * table, so loading the stored settings entity fails.
+   */
+  public function testSettingsFormReportsSettingsLoadFailure(): void {
+    $this->addSettingField();
+    $this->customFormatters->setSetting('formatter_setting_uuid', \Drupal::service('uuid')->generate());
+    \Drupal::database()->schema()->dropTable('formatter_setting');
+
+    $result = $this->customFormatters->settingsForm([], new FormState());
+
+    $this->assertSame(['error'], array_keys($result));
+    $this->assertStringContainsString('Unable to load formatter settings.', (string) $result['error']['#markup']);
+  }
+
+  /**
+   * Tests that the deriver accepts field types stored as a single string.
+   *
+   * Saving a formatter always stores a list, so the string is written
+   * straight to config storage, as older or hand-edited config would be.
+   */
+  public function testDerivativeFieldTypesStoredAsString(): void {
+    $config_storage = \Drupal::service('config.storage');
+    $data = $config_storage->read('custom_formatters.formatter.plugin_test');
+    $this->assertIsArray($data);
+
+    $config_storage->write('custom_formatters.formatter.legacy_string', [
+      'id' => 'legacy_string',
+      'label' => 'Legacy string',
+      'field_types' => 'text_long',
+    ] + $data);
+    $config_storage->write('custom_formatters.formatter.legacy_empty', [
+      'id' => 'legacy_empty',
+      'label' => 'Legacy empty',
+      'field_types' => '',
+    ] + $data);
+
+    $manager = \Drupal::service('plugin.manager.field.formatter');
+    $manager->clearCachedDefinitions();
+    $definitions = $manager->getDefinitions();
+
+    $this->assertSame(['text_long'], $definitions['custom_formatters:legacy_string']['field_types']);
+    $this->assertSame([], $definitions['custom_formatters:legacy_empty']['field_types']);
+    $this->assertSame(['text_with_summary', 'text_long'], $definitions['custom_formatters:plugin_test']['field_types']);
   }
 
   /**
@@ -149,7 +201,7 @@ class CustomFormattersPluginTest extends KernelTestBase {
    */
   public function testSettingsSummaryEmptyWithoutSetting(): void {
     $this->addSettingField();
-    $summary = $this->plugin->settingsSummary();
+    $summary = $this->customFormatters->settingsSummary();
     $this->assertSame([], $summary);
   }
 
@@ -159,9 +211,9 @@ class CustomFormattersPluginTest extends KernelTestBase {
   public function testSettingsSummaryWithSettingEntity(): void {
     $this->addSettingField();
     $setting = $this->createFormatterSetting('my label value');
-    $this->plugin->setSetting('formatter_setting_uuid', $setting->uuid());
+    $this->customFormatters->setSetting('formatter_setting_uuid', $setting->uuid());
 
-    $summary = $this->plugin->settingsSummary();
+    $summary = $this->customFormatters->settingsSummary();
     $this->assertNotEmpty($summary);
     $this->assertStringContainsString('my label value', (string) reset($summary));
   }
@@ -170,7 +222,7 @@ class CustomFormattersPluginTest extends KernelTestBase {
    * Tests that loadSettingEntity returns null for an invalid UUID.
    */
   public function testLoadSettingEntityWithInvalidUuid(): void {
-    $this->plugin->setSetting('formatter_setting_uuid', 'not-a-uuid');
+    $this->customFormatters->setSetting('formatter_setting_uuid', 'not-a-uuid');
     $result = $this->callProtected('loadSettingEntity');
     $this->assertNull($result);
   }
@@ -180,7 +232,7 @@ class CustomFormattersPluginTest extends KernelTestBase {
    */
   public function testLoadSettingEntityWithValidUuid(): void {
     $setting = $this->createFormatterSetting('test');
-    $this->plugin->setSetting('formatter_setting_uuid', $setting->uuid());
+    $this->customFormatters->setSetting('formatter_setting_uuid', $setting->uuid());
 
     $result = $this->callProtected('loadSettingEntity');
     $this->assertInstanceOf(FormatterSetting::class, $result);
@@ -192,7 +244,7 @@ class CustomFormattersPluginTest extends KernelTestBase {
    */
   public function testLoadOrCreateSettingEntityExisting(): void {
     $setting = $this->createFormatterSetting('existing');
-    $this->plugin->setSetting('formatter_setting_uuid', $setting->uuid());
+    $this->customFormatters->setSetting('formatter_setting_uuid', $setting->uuid());
 
     $formatter = $this->callProtected('loadFormatter');
     $result = $this->callProtected('loadOrCreateSettingEntity', [$formatter]);
@@ -216,7 +268,7 @@ class CustomFormattersPluginTest extends KernelTestBase {
   public function testLoadSettingsFromEntityRendersValue(): void {
     $this->addSettingField();
     $setting = $this->createFormatterSetting('hello-rendered');
-    $this->plugin->setSetting('formatter_setting_uuid', $setting->uuid());
+    $this->customFormatters->setSetting('formatter_setting_uuid', $setting->uuid());
 
     $this->createSettingViewDisplay([
       'field_setting_label' => ['type' => 'string', 'settings' => ['link_to_entity' => FALSE]],
@@ -246,7 +298,7 @@ class CustomFormattersPluginTest extends KernelTestBase {
     $this->addSettingField();
     $form_state = new FormState();
     $element = $this->buildSettingsElement($form_state);
-    if (empty($element)) {
+    if ($element === []) {
       $this->markTestSkipped('Settings form returned no element; cannot validate.');
     }
 
@@ -273,7 +325,7 @@ class CustomFormattersPluginTest extends KernelTestBase {
     $this->addSettingField();
     $form_state = new FormState();
     $element = $this->buildSettingsElement($form_state);
-    if (empty($element)) {
+    if ($element === []) {
       $this->markTestSkipped('Settings form returned no element.');
     }
 
@@ -311,7 +363,7 @@ class CustomFormattersPluginTest extends KernelTestBase {
     NodeType::create(['type' => 'article'])->save();
     FieldStorageConfig::create([
       'field_name' => 'body',
-      'type' => 'text_with_summary',
+      'type' => 'text_long',
       'entity_type' => 'node',
     ])->save();
     FieldConfig::create([
@@ -420,7 +472,7 @@ class CustomFormattersPluginTest extends KernelTestBase {
    * Returns the settings form element for the plugin, with parents set.
    */
   private function buildSettingsElement(FormStateInterface $form_state): array {
-    $settings_form = $this->plugin->settingsForm([], $form_state);
+    $settings_form = $this->customFormatters->settingsForm([], $form_state);
     if (empty($settings_form['formatter_setting'])) {
       return [];
     }
@@ -435,8 +487,7 @@ class CustomFormattersPluginTest extends KernelTestBase {
    */
   private function callProtected(string $method, array $args = []): mixed {
     $ref = new \ReflectionMethod(CustomFormatters::class, $method);
-    $ref->setAccessible(TRUE);
-    return $ref->invokeArgs($this->plugin, $args);
+    return $ref->invokeArgs($this->customFormatters, $args);
   }
 
 }

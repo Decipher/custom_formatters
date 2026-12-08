@@ -21,26 +21,18 @@ use Symfony\Component\DependencyInjection\ContainerInterface;
 class CustomFormattersController extends ControllerBase implements ContainerInjectionInterface {
 
   /**
-   * The Formatter type plugin manager.
-   *
-   * @var \Drupal\custom_formatters\FormatterTypeManager
-   */
-  protected $formatterTypeManager = NULL;
-
-  /**
    * Constructs a CustomFormattersController object.
    *
-   * @param \Drupal\custom_formatters\FormatterTypeManager $formatter_type_manager
+   * @param \Drupal\custom_formatters\FormatterTypeManager $formatterTypeManager
    *   The formatter type plugin manager.
    */
-  public function __construct(FormatterTypeManager $formatter_type_manager) {
-    $this->formatterTypeManager = $formatter_type_manager;
+  public function __construct(protected FormatterTypeManager $formatterTypeManager) {
   }
 
   /**
    * {@inheritdoc}
    */
-  public static function create(ContainerInterface $container) {
+  public static function create(ContainerInterface $container): static {
     return new static(
       $container->get('plugin.manager.custom_formatters.formatter_type')
     );
@@ -57,21 +49,16 @@ class CustomFormattersController extends ControllerBase implements ContainerInje
       'type' => $formatter_type,
     ]);
 
-    $form = $this->entityFormBuilder()->getForm($formatter);
-
-    return $form;
+    return $this->entityFormBuilder()->getForm($formatter);
   }
 
   /**
    * Displays add content links for available formatter types.
    *
-   * @return array|\Symfony\Component\HttpFoundation\RedirectResponse
-   *   A render array for a list of the formatter types that can be added;
-   *   however, if there is only one formatter type available for the user, the
-   *   function will return a RedirectResponse to the formatter add page for
-   *   that one formatter type.
+   * @return array
+   *   A render array for a list of the formatter types that can be added.
    */
-  public function addList() {
+  public function addList(): array {
     $build = [
       '#theme' => 'formatter_add_list',
     ];

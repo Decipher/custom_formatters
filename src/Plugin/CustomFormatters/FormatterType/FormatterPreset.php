@@ -34,31 +34,28 @@ use Symfony\Component\DependencyInjection\ContainerInterface;
 class FormatterPreset extends FormatterTypeBase {
 
   /**
-   * The Formatter plugin manager.
-   *
-   * @var \Drupal\Core\Field\FormatterPluginManager
-   */
-  protected $formatterManager = NULL;
-
-  /**
    * The module handler service.
-   *
-   * @var \Drupal\Core\Extension\ModuleHandlerInterface
    */
   protected ModuleHandlerInterface $moduleHandler;
 
   /**
    * {@inheritdoc}
    */
-  public function __construct(array $configuration, $plugin_id, $plugin_definition, ModuleHandlerInterface $module_handler, EntityFieldManagerInterface $entity_field_manager, FormatterPluginManager $formatter_manager) {
+  public function __construct(
+    array $configuration,
+    $plugin_id,
+    $plugin_definition,
+    ModuleHandlerInterface $module_handler,
+    EntityFieldManagerInterface $entity_field_manager,
+    protected FormatterPluginManager $formatterManager,
+  ) {
     parent::__construct($configuration, $plugin_id, $plugin_definition, $module_handler, $entity_field_manager);
-    $this->formatterManager = $formatter_manager;
   }
 
   /**
    * {@inheritdoc}
    */
-  public static function create(ContainerInterface $container, array $configuration, $plugin_id, $plugin_definition) {
+  public static function create(ContainerInterface $container, array $configuration, $plugin_id, $plugin_definition): static {
     return new static($configuration, $plugin_id, $plugin_definition, $container->get('module_handler'), $container->get('entity_field.manager'), $container->get('plugin.manager.field.formatter'));
   }
 
@@ -84,7 +81,7 @@ class FormatterPreset extends FormatterTypeBase {
         '#title'         => $this->t('Output raw HTML'),
         '#default_value' => FALSE,
         '#disabled'      => !$devel_exists,
-        '#description'   => !$devel_exists ? $this->t('Requires Devel module.') : '',
+        '#description'   => $devel_exists ? '' : $this->t('Requires Devel module.'),
       ],
     ];
   }
@@ -122,7 +119,7 @@ class FormatterPreset extends FormatterTypeBase {
     ];
 
     // Ensure we have a Field type to work with.
-    $field_type = !is_null($form_state->getValue('field_types')) ? $form_state->getValue('field_types') : $this->entity->get('field_types')[0];
+    $field_type = $form_state->getValue('field_types') ?? $this->entity->get('field_types')[0];
     if (is_null($field_type)) {
       // @todo Add message about selecting a field type.
       return $form;
@@ -147,7 +144,7 @@ class FormatterPreset extends FormatterTypeBase {
       }
     }
 
-    if (empty($options)) {
+    if ($options === []) {
       // @todo Prevent field type from being an option in the first place.
       $form['error'] = [
         '#type'   => 'markup',

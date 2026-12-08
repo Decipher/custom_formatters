@@ -4,11 +4,15 @@ declare(strict_types=1);
 
 namespace Drupal\Tests\custom_formatters\Kernel;
 
+use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\Group;
+use PHPUnit\Framework\Attributes\RunTestsInSeparateProcesses;
 use Drupal\field\Entity\FieldConfig;
 use Drupal\field\Entity\FieldStorageConfig;
 use Drupal\field\FieldConfigInterface;
 use Drupal\file\Entity\File;
 use Drupal\KernelTests\KernelTestBase;
+use Drupal\custom_formatters\Plugin\CustomFormatters\FormatterType\FormatterPreset;
 use Drupal\node\Entity\Node;
 use Drupal\node\Entity\NodeType;
 use Drupal\Tests\TestFileCreationTrait;
@@ -22,9 +26,11 @@ use Drupal\Tests\TestFileCreationTrait;
  * EntityReferenceFormatterBase::getEntitiesToView() skips items where
  * _loaded is not set.
  *
- * @coversDefaultClass \Drupal\custom_formatters\Plugin\CustomFormatters\FormatterType\FormatterPreset
  * @group custom_formatters
  */
+#[CoversClass(FormatterPreset::class)]
+#[Group('custom_formatters')]
+#[RunTestsInSeparateProcesses]
 class FormatterPresetEntityReferenceTest extends KernelTestBase {
   use TestFileCreationTrait;
 
@@ -52,7 +58,6 @@ class FormatterPresetEntityReferenceTest extends KernelTestBase {
     $this->installEntitySchema('user');
     $this->installEntitySchema('file');
     $this->installSchema('file', ['file_usage']);
-    $this->installSchema('system', ['sequences']);
     $this->installConfig(['custom_formatters', 'filter', 'image']);
   }
 
@@ -62,8 +67,6 @@ class FormatterPresetEntityReferenceTest extends KernelTestBase {
    * ImageFormatter extends EntityReferenceFormatterBase which requires
    * prepareView() to set _loaded on field items before getEntitiesToView()
    * will return them.
-   *
-   * @covers ::viewElements
    */
   public function testImageFieldRendersViaFormatterPreset(): void {
     NodeType::create(['type' => 'page', 'name' => 'Page'])->save();
@@ -136,14 +139,12 @@ class FormatterPresetEntityReferenceTest extends KernelTestBase {
    * Tests that text fields render via formatter preset (non-entity-reference).
    *
    * Ensures the prepareView() addition does not break simple field types.
-   *
-   * @covers ::viewElements
    */
   public function testTextFieldRendersViaFormatterPreset(): void {
     NodeType::create(['type' => 'page', 'name' => 'Page'])->save();
     FieldStorageConfig::create([
       'field_name' => 'body',
-      'type' => 'text_with_summary',
+      'type' => 'text_long',
       'entity_type' => 'node',
     ])->save();
     FieldConfig::create([
@@ -170,7 +171,7 @@ class FormatterPresetEntityReferenceTest extends KernelTestBase {
         'id' => 'text_preset_test',
         'label' => 'Text Preset Test',
         'type' => 'formatter_preset',
-        'field_types' => ['text_with_summary'],
+        'field_types' => ['text_with_summary', 'text_long'],
         'data' => [
           'formatter' => 'text_default',
           'settings' => [],
@@ -198,8 +199,6 @@ class FormatterPresetEntityReferenceTest extends KernelTestBase {
    * Simulates the Devel Generate preview scenario where the entity exists only
    * in memory. The file is saved (by generateSampleItems) but the parent node
    * is not.
-   *
-   * @covers ::viewElements
    */
   public function testImageFieldRendersWithUnsavedEntity(): void {
     NodeType::create(['type' => 'page', 'name' => 'Page'])->save();

@@ -9,6 +9,7 @@ declare(strict_types=1);
 
 namespace Drupal\custom_formatters\Entity;
 
+use Drupal\custom_formatters\FormatterTypeInterface;
 use Drupal\Core\Cache\Cache;
 use Drupal\Core\Config\Entity\ConfigEntityBundleBase;
 use Drupal\Core\Entity\EntityStorageInterface;
@@ -57,7 +58,7 @@ class Formatter extends ConfigEntityBundleBase implements FormatterInterface {
   /**
    * {@inheritdoc}
    */
-  public function calculateDependencies() {
+  public function calculateDependencies(): static {
     $dependencies = $this->dependencyBuilder()->calculateDependencies($this);
     foreach ($dependencies as $type => $names) {
       foreach ($names as $name) {
@@ -71,14 +72,14 @@ class Formatter extends ConfigEntityBundleBase implements FormatterInterface {
   /**
    * {@inheritdoc}
    */
-  public function getFormatterType() {
+  public function getFormatterType(): FormatterTypeInterface|false {
     return $this->dependencyBuilder()->getFormatterType($this);
   }
 
   /**
    * {@inheritdoc}
    */
-  public function getDependentEntities() {
+  public function getDependentEntities(): array {
     return $this->dependencyBuilder()->getDependentEntities($this);
   }
 
@@ -96,7 +97,7 @@ class Formatter extends ConfigEntityBundleBase implements FormatterInterface {
   /**
    * {@inheritdoc}
    */
-  public static function postLoad(EntityStorageInterface $storage, array &$entities) {
+  public static function postLoad(EntityStorageInterface $storage, array &$entities): void {
     /** @var \Drupal\custom_formatters\FormatterInterface $entity */
     foreach ($entities as $entity) {
       $formatter_type = $entity->getFormatterType();
@@ -110,10 +111,10 @@ class Formatter extends ConfigEntityBundleBase implements FormatterInterface {
   /**
    * {@inheritdoc}
    */
-  public function preSave(EntityStorageInterface $storage) {
+  public function preSave(EntityStorageInterface $storage): void {
     $field_types = $this->get('field_types');
     if (!is_array($field_types)) {
-      $this->set('field_types', !empty($field_types) ? [$field_types] : []);
+      $this->set('field_types', empty($field_types) ? [] : [$field_types]);
     }
 
     parent::preSave($storage);

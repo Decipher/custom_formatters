@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace Drupal\Tests\custom_formatters\Kernel;
 
+use PHPUnit\Framework\Attributes\Group;
+use PHPUnit\Framework\Attributes\RunTestsInSeparateProcesses;
 use Drupal\Core\Entity\Entity\EntityViewDisplay;
 use Drupal\custom_formatters\FormatterDependencyBuilder;
 use Drupal\custom_formatters\FormatterInterface;
@@ -20,6 +22,8 @@ use Drupal\node\Entity\NodeType;
  *
  * @group custom_formatters
  */
+#[Group('custom_formatters')]
+#[RunTestsInSeparateProcesses]
 class FormatterDependencyBuilderTest extends KernelTestBase {
 
   /**
@@ -38,7 +42,7 @@ class FormatterDependencyBuilderTest extends KernelTestBase {
   /**
    * The dependency builder service under test.
    */
-  private FormatterDependencyBuilder $builder;
+  private FormatterDependencyBuilder $formatterDependencyBuilder;
 
   /**
    * {@inheritdoc}
@@ -53,7 +57,7 @@ class FormatterDependencyBuilderTest extends KernelTestBase {
     NodeType::create(['type' => 'article'])->save();
     FieldStorageConfig::create([
       'field_name' => 'body',
-      'type' => 'text_with_summary',
+      'type' => 'text_long',
       'entity_type' => 'node',
     ])->save();
     FieldConfig::create([
@@ -63,7 +67,7 @@ class FormatterDependencyBuilderTest extends KernelTestBase {
       'label' => 'Body',
     ])->save();
 
-    $this->builder = \Drupal::service('custom_formatters.dependency_builder');
+    $this->formatterDependencyBuilder = \Drupal::service('custom_formatters.dependency_builder');
   }
 
   /**
@@ -71,7 +75,7 @@ class FormatterDependencyBuilderTest extends KernelTestBase {
    */
   public function testNoDependentsReturnsEmpty(): void {
     $formatter = $this->createFormatter('dep_none');
-    $this->assertSame([], $this->builder->getDependentEntities($formatter));
+    $this->assertSame([], $this->formatterDependencyBuilder->getDependentEntities($formatter));
   }
 
   /**
@@ -96,7 +100,7 @@ class FormatterDependencyBuilderTest extends KernelTestBase {
       ],
     ])->save();
 
-    $dependents = $this->builder->getDependentEntities($formatter);
+    $dependents = $this->formatterDependencyBuilder->getDependentEntities($formatter);
     $this->assertCount(1, $dependents);
     $display = reset($dependents);
     $this->assertInstanceOf(EntityViewDisplay::class, $display);
@@ -116,7 +120,7 @@ class FormatterDependencyBuilderTest extends KernelTestBase {
       'content' => [],
     ])->save();
 
-    $this->assertSame([], $this->builder->getDependentEntities($formatter));
+    $this->assertSame([], $this->formatterDependencyBuilder->getDependentEntities($formatter));
   }
 
   /**
@@ -136,7 +140,7 @@ class FormatterDependencyBuilderTest extends KernelTestBase {
       'label' => 'Dep label',
     ])->save();
 
-    $this->assertSame([], $this->builder->getDependentEntities($formatter));
+    $this->assertSame([], $this->formatterDependencyBuilder->getDependentEntities($formatter));
   }
 
   /**
@@ -182,7 +186,7 @@ class FormatterDependencyBuilderTest extends KernelTestBase {
       'label' => 'Mix label',
     ])->save();
 
-    $dependents = $this->builder->getDependentEntities($formatter);
+    $dependents = $this->formatterDependencyBuilder->getDependentEntities($formatter);
     $this->assertCount(1, $dependents);
     $display = reset($dependents);
     $this->assertInstanceOf(EntityViewDisplay::class, $display);

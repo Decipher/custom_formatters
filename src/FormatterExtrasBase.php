@@ -22,7 +22,7 @@ abstract class FormatterExtrasBase extends PluginBase implements FormatterExtras
    *
    * @var \Drupal\custom_formatters\FormatterInterface
    */
-  protected $entity = NULL;
+  protected $entity;
 
   /**
    * {@inheritdoc}

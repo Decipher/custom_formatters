@@ -37,7 +37,7 @@ function custom_formatters_insert_styles(string $insert_type): array {
   $styles = [];
   foreach ($formatters as $formatter) {
     $formatter_field_types = $formatter->get('field_types') ?? [];
-    if (empty(array_intersect($compatible_field_types, $formatter_field_types))) {
+    if (array_intersect($compatible_field_types, $formatter_field_types) === []) {
       continue;
     }
 

@@ -9,6 +9,8 @@ declare(strict_types=1);
 
 namespace Drupal\Tests\custom_formatters\Kernel;
 
+use PHPUnit\Framework\Attributes\Group;
+use PHPUnit\Framework\Attributes\RunTestsInSeparateProcesses;
 use Drupal\custom_formatters\FormatterInterface;
 use Drupal\custom_formatters\Plugin\CustomFormatters\FormatterExtras\Contextual;
 use Drupal\KernelTests\KernelTestBase;
@@ -23,6 +25,8 @@ use Symfony\Component\HttpFoundation\Request;
  *
  * @group custom_formatters
  */
+#[Group('custom_formatters')]
+#[RunTestsInSeparateProcesses]
 class ContextualExportTest extends KernelTestBase {
 
   /**

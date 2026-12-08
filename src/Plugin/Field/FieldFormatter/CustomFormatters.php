@@ -9,6 +9,7 @@ declare(strict_types=1);
 
 namespace Drupal\custom_formatters\Plugin\Field\FieldFormatter;
 
+use Drupal\Core\Field\FieldDefinitionInterface;
 use Drupal\Component\Uuid\Uuid;
 use Drupal\Core\Entity\EntityFieldManagerInterface;
 use Drupal\Core\Entity\Entity\EntityFormDisplay;
@@ -42,37 +43,7 @@ use Symfony\Component\DependencyInjection\ContainerInterface;
 class CustomFormatters extends FormatterBase {
 
   /**
-   * The entity type manager service.
-   *
-   * @var \Drupal\Core\Entity\EntityTypeManagerInterface
-   */
-  protected $entityTypeManager;
-
-  /**
-   * The formatter extras plugin manager.
-   *
-   * @var \Drupal\custom_formatters\FormatterExtrasManager
-   */
-  protected $formatterExtrasManager;
-
-  /**
-   * The entity field manager service.
-   *
-   * @var \Drupal\Core\Entity\EntityFieldManagerInterface
-   */
-  protected EntityFieldManagerInterface $entityFieldManager;
-
-  /**
-   * The renderer service.
-   *
-   * @var \Drupal\Core\Render\RendererInterface
-   */
-  protected RendererInterface $renderer;
-
-  /**
    * The loaded formatter entity, cached for form/summary building.
-   *
-   * @var \Drupal\custom_formatters\FormatterInterface|null
    */
   protected ?FormatterInterface $loadedFormatter = NULL;
 
@@ -98,27 +69,35 @@ class CustomFormatters extends FormatterBase {
    *   The view mode.
    * @param array $third_party_settings
    *   Any third party settings.
-   * @param \Drupal\Core\Entity\EntityTypeManagerInterface $entity_type_manager
+   * @param \Drupal\Core\Entity\EntityTypeManagerInterface $entityTypeManager
    *   The entity type manager service.
-   * @param \Drupal\custom_formatters\FormatterExtrasManager $formatter_extras_manager
+   * @param \Drupal\custom_formatters\FormatterExtrasManager $formatterExtrasManager
    *   The formatter extras plugin manager.
-   * @param \Drupal\Core\Entity\EntityFieldManagerInterface $entity_field_manager
+   * @param \Drupal\Core\Entity\EntityFieldManagerInterface $entityFieldManager
    *   The entity field manager service.
    * @param \Drupal\Core\Render\RendererInterface $renderer
    *   The renderer service.
    */
-  public function __construct($plugin_id, $plugin_definition, $field_definition, array $settings, $label, $view_mode, array $third_party_settings, EntityTypeManagerInterface $entity_type_manager, FormatterExtrasManager $formatter_extras_manager, EntityFieldManagerInterface $entity_field_manager, RendererInterface $renderer) {
+  public function __construct(
+    $plugin_id,
+    $plugin_definition,
+    FieldDefinitionInterface $field_definition,
+    array $settings,
+    $label,
+    $view_mode,
+    array $third_party_settings,
+    protected EntityTypeManagerInterface $entityTypeManager,
+    protected FormatterExtrasManager $formatterExtrasManager,
+    protected EntityFieldManagerInterface $entityFieldManager,
+    protected RendererInterface $renderer,
+  ) {
     parent::__construct($plugin_id, $plugin_definition, $field_definition, $settings, $label, $view_mode, $third_party_settings);
-    $this->entityTypeManager = $entity_type_manager;
-    $this->formatterExtrasManager = $formatter_extras_manager;
-    $this->entityFieldManager = $entity_field_manager;
-    $this->renderer = $renderer;
   }
 
   /**
    * {@inheritdoc}
    */
-  public static function create(ContainerInterface $container, array $configuration, $plugin_id, $plugin_definition) {
+  public static function create(ContainerInterface $container, array $configuration, $plugin_id, $plugin_definition): static {
     return new static(
       $plugin_id,
       $plugin_definition,
@@ -225,7 +204,7 @@ class CustomFormatters extends FormatterBase {
    *   The formatter entity or NULL.
    */
   protected function loadFormatter(): ?FormatterInterface {
-    if (isset($this->loadedFormatter)) {
+    if ($this->loadedFormatter instanceof FormatterInterface) {
       return $this->loadedFormatter;
     }
 
@@ -248,23 +227,26 @@ class CustomFormatters extends FormatterBase {
 
   /**
    * {@inheritdoc}
+   *
+   * @return mixed[]
+   *   The form elements for the formatter settings.
    */
-  public function settingsForm(array $form, FormStateInterface $form_state) {
+  public function settingsForm(array $form, FormStateInterface $form_state): array {
     $formatter = $this->loadFormatter();
     if (!$formatter) {
       return [];
     }
 
     $fields = $this->entityFieldManager->getFieldDefinitions('formatter_setting', (string) $formatter->id());
-    $configurable_fields = array_filter($fields, fn($f) => $f instanceof FieldConfigInterface);
-    if (empty($configurable_fields)) {
+    $configurable_fields = array_filter($fields, fn(FieldDefinitionInterface $f): bool => $f instanceof FieldConfigInterface);
+    if ($configurable_fields === []) {
       return [];
     }
 
     try {
       $formatter_setting = $this->loadOrCreateSettingEntity($formatter);
     }
-    catch (\Exception $e) {
+    catch (\Exception) {
       $form['error'] = [
         '#markup' => $this->t('Unable to load formatter settings. Ensure the database is up to date (run <code>drush updatedb</code>).'),
       ];
@@ -296,16 +278,19 @@ class CustomFormatters extends FormatterBase {
 
   /**
    * {@inheritdoc}
+   *
+   * @return mixed[]|non-falsy-string[]
+   *   A short summary of the formatter settings.
    */
-  public function settingsSummary() {
+  public function settingsSummary(): array {
     $formatter = $this->loadFormatter();
     if (!$formatter) {
       return [];
     }
 
     $fields = $this->entityFieldManager->getFieldDefinitions('formatter_setting', (string) $formatter->id());
-    $configurable_fields = array_filter($fields, fn($f) => $f instanceof FieldConfigInterface);
-    if (empty($configurable_fields)) {
+    $configurable_fields = array_filter($fields, fn(FieldDefinitionInterface $f): bool => $f instanceof FieldConfigInterface);
+    if ($configurable_fields === []) {
       return [];
     }
 
@@ -323,7 +308,7 @@ class CustomFormatters extends FormatterBase {
       if ($field_item_list->isEmpty()) {
         continue;
       }
-      $summary[] = (string) $field_definition->getLabel() . ': ' . (string) $field_item_list->getString();
+      $summary[] = $field_definition->getLabel() . ': ' . $field_item_list->getString();
     }
 
     return $summary;
@@ -332,7 +317,7 @@ class CustomFormatters extends FormatterBase {
   /**
    * {@inheritdoc}
    */
-  public function prepareView(array $entities_items) {
+  public function prepareView(array $entities_items): void {
     if ($this->getFieldSetting('target_type')) {
       parent::prepareView($entities_items);
     }
@@ -397,7 +382,7 @@ class CustomFormatters extends FormatterBase {
     }
 
     $fields = $this->entityFieldManager->getFieldDefinitions('formatter_setting', (string) $formatter->id());
-    $configurable_fields = array_filter($fields, fn($f) => $f instanceof FieldConfigInterface);
+    $configurable_fields = array_filter($fields, fn(FieldDefinitionInterface $f): bool => $f instanceof FieldConfigInterface);
 
     $view_display = EntityViewDisplay::collectRenderDisplay($formatter_setting, 'default');
 

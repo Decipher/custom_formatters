@@ -47,22 +47,23 @@ class Twig extends FormatterTypeBase {
   }
 
   /**
-   * The Twig environment service.
-   */
-  protected Environment $twigService;
-
-  /**
    * {@inheritdoc}
    */
-  public function __construct(array $configuration, $plugin_id, $plugin_definition, ModuleHandlerInterface $module_handler, EntityFieldManagerInterface $entity_field_manager, Environment $twig_service) {
+  public function __construct(
+    array $configuration,
+    $plugin_id,
+    $plugin_definition,
+    ModuleHandlerInterface $module_handler,
+    EntityFieldManagerInterface $entity_field_manager,
+    protected Environment $twigService,
+  ) {
     parent::__construct($configuration, $plugin_id, $plugin_definition, $module_handler, $entity_field_manager);
-    $this->twigService = $twig_service;
   }
 
   /**
    * {@inheritdoc}
    */
-  public static function create(ContainerInterface $container, array $configuration, $plugin_id, $plugin_definition) {
+  public static function create(ContainerInterface $container, array $configuration, $plugin_id, $plugin_definition): static {
     return new static($configuration, $plugin_id, $plugin_definition, $container->get('module_handler'), $container->get('entity_field.manager'), $container->get('twig'));
   }
 
@@ -92,14 +93,14 @@ class Twig extends FormatterTypeBase {
         '#title'         => $this->t('Output template variables (items, langcode, entity, settings)'),
         '#default_value' => FALSE,
         '#disabled'      => !$devel_exists,
-        '#description'   => !$devel_exists ? $this->t('Requires Devel module.') : '',
+        '#description'   => $devel_exists ? '' : $this->t('Requires Devel module.'),
       ],
       'debug_html' => [
         '#type'          => 'checkbox',
         '#title'         => $this->t('Output raw HTML'),
         '#default_value' => FALSE,
         '#disabled'      => !$devel_exists,
-        '#description'   => !$devel_exists ? $this->t('Requires Devel module.') : '',
+        '#description'   => $devel_exists ? '' : $this->t('Requires Devel module.'),
       ],
     ];
   }
@@ -135,7 +136,7 @@ class Twig extends FormatterTypeBase {
       $this->messenger()->addError($e->getMessage());
     }
 
-    return empty($output) ? [] : ['#markup' => $output];
+    return $output === '' || $output === '0' ? [] : ['#markup' => $output];
   }
 
 }

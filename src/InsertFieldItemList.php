@@ -22,34 +22,31 @@ use Drupal\file\FileInterface;
 class InsertFieldItemList extends EntityReferenceFieldItemList {
 
   /**
-   * The file entity rendered by this field item list.
-   *
-   * @var \Drupal\file\FileInterface
-   */
-  protected FileInterface $entity;
-
-  /**
    * Constructs an InsertFieldItemList.
    *
    * @param \Drupal\Core\TypedData\DataDefinitionInterface $definition
    *   The field definition.
    * @param string $name
    *   The field name.
-   * @param \Drupal\file\FileInterface $file
+   * @param \Drupal\file\FileInterface $entity
    *   The file entity to render.
    * @param string $langcode
    *   The language code.
    */
-  public function __construct(DataDefinitionInterface $definition, string $name, FileInterface $file, string $langcode) {
-    parent::__construct($definition, $name, NULL);
-    $this->entity = $file;
+  public function __construct(
+    DataDefinitionInterface $definition,
+    string $name,
+    protected FileInterface $entity,
+    string $langcode,
+  ) {
+    parent::__construct($definition, $name);
     $this->langcode = $langcode;
   }
 
   /**
    * {@inheritdoc}
    */
-  public function getEntity() {
+  public function getEntity(): FileInterface {
     return $this->entity;
   }
 

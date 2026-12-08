@@ -52,29 +52,25 @@ class HTMLToken extends FormatterTypeBase {
   protected ModuleHandlerInterface $moduleHandler;
 
   /**
-   * The entity type manager service.
-   */
-  protected EntityTypeManagerInterface $entityTypeManager;
-
-  /**
-   * The token service.
-   */
-  protected Token $tokenService;
-
-  /**
    * {@inheritdoc}
    */
-  public function __construct(array $configuration, $plugin_id, $plugin_definition, ModuleHandlerInterface $module_handler, EntityFieldManagerInterface $entity_field_manager, EntityTypeManagerInterface $entity_type_manager, Token $token_service) {
+  public function __construct(
+    array $configuration,
+    $plugin_id,
+    $plugin_definition,
+    ModuleHandlerInterface $module_handler,
+    EntityFieldManagerInterface $entity_field_manager,
+    protected EntityTypeManagerInterface $entityTypeManager,
+    protected Token $tokenService,
+  ) {
     parent::__construct($configuration, $plugin_id, $plugin_definition, $module_handler, $entity_field_manager);
     $this->moduleHandler = $module_handler;
-    $this->entityTypeManager = $entity_type_manager;
-    $this->tokenService = $token_service;
   }
 
   /**
    * {@inheritdoc}
    */
-  public static function create(ContainerInterface $container, array $configuration, $plugin_id, $plugin_definition) {
+  public static function create(ContainerInterface $container, array $configuration, $plugin_id, $plugin_definition): static {
     return new static($configuration, $plugin_id, $plugin_definition, $container->get('module_handler'), $container->get('entity_field.manager'), $container->get('entity_type.manager'), $container->get('token'));
   }
 
@@ -140,14 +136,14 @@ class HTMLToken extends FormatterTypeBase {
         '#title'         => $this->t('Output token context (entity, settings)'),
         '#default_value' => FALSE,
         '#disabled'      => !$devel_exists,
-        '#description'   => !$devel_exists ? $this->t('Requires Devel module.') : '',
+        '#description'   => $devel_exists ? '' : $this->t('Requires Devel module.'),
       ],
       'debug_html' => [
         '#type'          => 'checkbox',
         '#title'         => $this->t('Output raw HTML'),
         '#default_value' => FALSE,
         '#disabled'      => !$devel_exists,
-        '#description'   => !$devel_exists ? $this->t('Requires Devel module.') : '',
+        '#description'   => $devel_exists ? '' : $this->t('Requires Devel module.'),
       ],
     ];
   }
@@ -164,18 +160,21 @@ class HTMLToken extends FormatterTypeBase {
 
   /**
    * {@inheritdoc}
+   *
+   * @return array{'#markup': mixed}[]
+   *   A render array of markup elements, keyed by delta.
    */
-  public function viewElements(FieldItemListInterface $items, $langcode, array $settings = []) {
+  public function viewElements(FieldItemListInterface $items, $langcode, array $settings = []): array {
     $element = [];
 
     $text = $this->entity->get('data');
 
     // Replace [formatter_setting:field] tokens; the optional :raw modifier
     // substitutes the unformatted value from settings['_raw'].
-    if (!empty($settings)) {
-      $text = preg_replace_callback('/\[formatter_setting:([a-z0-9_]+)(:raw)?\]/', function ($matches) use ($settings) {
+    if ($settings !== []) {
+      $text = preg_replace_callback('/\[formatter_setting:([a-z0-9_]+)(:raw)?\]/', function (array $matches) use ($settings) {
         $field_name = $matches[1];
-        if (!empty($matches[2])) {
+        if (($matches[2] ?? '') === ':raw') {
           $raw = is_array($settings['_raw'] ?? NULL) ? $settings['_raw'] : [];
           return $raw[$field_name] ?? $matches[0];
         }

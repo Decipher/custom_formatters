@@ -129,10 +129,7 @@ class FormatterDependencyBuilder {
       if ($dependent->getEntityTypeId() !== 'entity_view_display') {
         return FALSE;
       }
-      if ($dependent->getTargetEntityTypeId() === 'formatter_setting') {
-        return FALSE;
-      }
-      return TRUE;
+      return $dependent->getTargetEntityTypeId() !== 'formatter_setting';
     });
   }
 

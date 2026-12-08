@@ -9,6 +9,8 @@ declare(strict_types=1);
 
 namespace Drupal\Tests\custom_formatters\Kernel;
 
+use PHPUnit\Framework\Attributes\Group;
+use PHPUnit\Framework\Attributes\RunTestsInSeparateProcesses;
 use Drupal\custom_formatters\DevelGenerateIntegration;
 use Drupal\field\Entity\FieldConfig;
 use Drupal\field\Entity\FieldStorageConfig;
@@ -19,6 +21,8 @@ use Drupal\KernelTests\KernelTestBase;
  *
  * @group custom_formatters
  */
+#[Group('custom_formatters')]
+#[RunTestsInSeparateProcesses]
 class DevelGenerateIntegrationTest extends KernelTestBase {
 
   /**
@@ -48,7 +52,9 @@ class DevelGenerateIntegrationTest extends KernelTestBase {
     $this->installEntitySchema('node');
     $this->installEntitySchema('user');
     $this->installSchema('node', 'node_access');
-    node_access_rebuild();
+    // Write the default grant that node_install() writes, so that nodes can
+    // be viewed. Kernel tests do not run hook_install().
+    \Drupal::service('node.grant_storage')->writeDefault();
 
     /** @var \Drupal\node\NodeTypeInterface $node_type */
     $node_type = $this->container->get('entity_type.manager')
@@ -62,7 +68,7 @@ class DevelGenerateIntegrationTest extends KernelTestBase {
       FieldStorageConfig::create([
         'field_name' => 'body',
         'entity_type' => 'node',
-        'type' => 'text_with_summary',
+        'type' => 'text_long',
         'settings' => [],
         'cardinality' => 1,
       ])->save();
@@ -195,7 +201,6 @@ class DevelGenerateIntegrationTest extends KernelTestBase {
   public function testGetBundleLabel(): void {
     $ref = new \ReflectionClass($this->service);
     $method = $ref->getMethod('getBundleLabel');
-    $method->setAccessible(TRUE);
 
     $label = $method->invoke($this->service, 'node', 'article');
     $this->assertEquals('Article', $label);
@@ -207,7 +212,6 @@ class DevelGenerateIntegrationTest extends KernelTestBase {
   public function testGetBundleLabelFallback(): void {
     $ref = new \ReflectionClass($this->service);
     $method = $ref->getMethod('getBundleLabel');
-    $method->setAccessible(TRUE);
 
     $label = $method->invoke($this->service, 'node', 'nonexistent');
     $this->assertEquals('nonexistent', $label);

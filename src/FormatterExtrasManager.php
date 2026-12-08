@@ -9,7 +9,6 @@ declare(strict_types=1);
 
 namespace Drupal\custom_formatters;
 
-use Drupal\Component\Plugin\Attribute\Plugin;
 use Drupal\Core\Cache\CacheBackendInterface;
 use Drupal\Core\Extension\ModuleHandlerInterface;
 use Drupal\Core\Plugin\DefaultPluginManager;
@@ -24,14 +23,9 @@ class FormatterExtrasManager extends DefaultPluginManager {
    * {@inheritdoc}
    */
   public function __construct(\Traversable $namespaces, CacheBackendInterface $cache_backend, ModuleHandlerInterface $module_handler) {
-    // Attribute discovery exists since Drupal 10.2; older cores take the
-    // annotation class as the fifth argument.
-    if (class_exists(Plugin::class)) {
-      parent::__construct('Plugin/CustomFormatters/FormatterExtras', $namespaces, $module_handler, NULL, FormatterExtrasAttribute::class, '\Drupal\custom_formatters\Annotation\FormatterExtras');
-    }
-    else {
-      parent::__construct('Plugin/CustomFormatters/FormatterExtras', $namespaces, $module_handler, NULL, '\Drupal\custom_formatters\Annotation\FormatterExtras');
-    }
+    // The annotation class is kept so plugins declared with an annotation
+    // are still found.
+    parent::__construct('Plugin/CustomFormatters/FormatterExtras', $namespaces, $module_handler, NULL, FormatterExtrasAttribute::class, '\Drupal\custom_formatters\Annotation\FormatterExtras');
     // @todo Add alter hook here?
     $this->setCacheBackend($cache_backend, 'custom_formatters_formatter_extras_plugins');
   }
@@ -51,7 +45,7 @@ class FormatterExtrasManager extends DefaultPluginManager {
    *   Optional second context parameter.
    */
   public function alter(string $method, FormatterInterface $entity, mixed &$data, mixed &$context1 = NULL, mixed &$context2 = NULL): void {
-    $method = $method . "Alter";
+    $method .= "Alter";
     $definitions = $this->getDefinitions();
 
     if ($definitions) {
@@ -88,7 +82,7 @@ class FormatterExtrasManager extends DefaultPluginManager {
       $extra = $this->createInstance($plugin_id, ['entity' => $entity]);
       if (method_exists($extra, $method)) {
         // @phpstan-ignore callable.callable
-        return empty($args) ? $extra->{$method}() : call_user_func_array([$extra, $method], $args);
+        return $args === [] ? $extra->{$method}() : call_user_func_array([$extra, $method], $args);
       }
     }
 
@@ -116,7 +110,7 @@ class FormatterExtrasManager extends DefaultPluginManager {
         // Prepend the plugin ID to the args array so invoke() receives
         // ($plugin_id, $method, $entity, ...$additional_args).
         array_unshift($args, $definition['id']);
-        $return = call_user_func_array([get_class($this), 'invoke'], $args);
+        $return = call_user_func_array([static::class, 'invoke'], $args);
         if ($return) {
           $returns[$definition['id']] = $return;
         }
@@ -150,21 +144,19 @@ class FormatterExtrasManager extends DefaultPluginManager {
    * @return bool
    *   TRUE if dependencies met, else FALSE.
    */
-  public function validateDependencies(array $definition) {
+  public function validateDependencies(array $definition): bool {
     if (empty($definition['dependencies'])) {
       return TRUE;
     }
 
     foreach ($definition['dependencies'] as $type => $dependencies) {
       if (!empty($dependencies)) {
-        switch ($type) {
-          case 'module':
-            foreach ($dependencies as $dependency) {
-              if (!$this->moduleHandler->moduleExists($dependency)) {
-                return FALSE;
-              }
+        if ($type === 'module') {
+          foreach ($dependencies as $dependency) {
+            if (!$this->moduleHandler->moduleExists($dependency)) {
+              return FALSE;
             }
-            break;
+          }
         }
       }
     }
