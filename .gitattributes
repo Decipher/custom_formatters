@@ -1,18 +1,18 @@
 # Ignore files for distribution archives.
+
 AGENTS.md          export-ignore
 CLAUDE.md          export-ignore
+.claude            export-ignore
 .ahoy.yml          export-ignore
-.circleci          export-ignore
-.devtools          export-ignore
+.cspell.json       export-ignore
+.devcontainer      export-ignore
 .editorconfig      export-ignore
 .eslintignore      export-ignore
-.eslintrc.json     export-ignore
 .gitattributes     export-ignore
 .github            export-ignore
 .gitignore         export-ignore
 .prettierignore    export-ignore
 .prettierrc.json   export-ignore
-.stylelintrc.js    export-ignore
 .skip_npm_build    export-ignore
 .twig-cs-fixer.php export-ignore
 Makefile           export-ignore
@@ -27,5 +27,6 @@ phpunit.d10.xml    export-ignore
 phpunit.xml        export-ignore
 rector.php         export-ignore
 renovate.json      export-ignore
+scripts            export-ignore
 tests              export-ignore
 LICENSE.txt        export-ignore

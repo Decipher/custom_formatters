@@ -4,57 +4,109 @@ This file provides guidance to AI agents when working with code in this reposito
 
 ## Overview
 
-Custom Formatters is a Drupal module that allows users to create custom Field Formatters through an admin UI without writing a custom module. It supports multiple formatter engines: Formatter Preset, HTML+Token, PHP, and Twig.
+Custom Formatters (`custom_formatters`) is a Drupal module that allows users to create custom Field Formatters through an admin UI without writing a custom module. It supports multiple formatter engines: Formatter Preset, HTML+Token, PHP, and Twig.
 
 ## Development Commands
+
+**HARD RULE - use the provided command wrappers, never the tool binaries directly.** When `make` or `ahoy` exposes a command for a task, use that command; do not call the underlying binary directly. Each wrapper runs the tool where CI runs it, in `build/` for most tools, with the config, plugins, and environment that CI uses, so a raw invocation from the repository root silently diverges from CI - it can pass locally while CI fails (or vice versa), or crash outright when a relative path resolves against the wrong directory. If no wrapped command covers what you need, extend the `make` or `ahoy` target rather than making a one-off raw call; if that is not feasible, stop and ask.
+
+**HARD RULE - never modify `scripts/eddy-tooling`.** It comes from Eddy as-is, and a scaffold update replaces it with the release's copy. To change what a tooling command does, declare a patch for the `drevops/eddy-tooling` package in `composer.dev.json`.
+
+Run each tool through its `make` wrapper, never the binary directly:
+
+- **PHPCS / PHPCBF**: `make lint` / `make lint-fix` - never `vendor/bin/phpcs` or `vendor/bin/phpcbf`.
+- **PHPStan**: `make lint` - never `vendor/bin/phpstan`.
+- **Rector**: `make lint` (dry-run) / `make lint-fix` - never `vendor/bin/rector`.
+- **Twig CS Fixer**: `make lint` / `make lint-fix` - never `vendor/bin/twig-cs-fixer`.
+- **CSpell**: `make lint` - never `npx cspell`.
+- **PHPUnit**: `make test` / `make test-unit` / `make test-kernel` / `make test-functional` - never `vendor/bin/phpunit`.
+- **Jest**: `make test-javascript` - never `npx jest`.
+- **Drush**: `make drush <command>` - never `build/vendor/bin/drush` directly.
+
+Run each tool through its `ahoy` wrapper, never the binary directly:
+
+- **PHPCS / PHPCBF**: `ahoy lint` / `ahoy lint-fix` - never `vendor/bin/phpcs` or `vendor/bin/phpcbf`.
+- **PHPStan**: `ahoy lint` - never `vendor/bin/phpstan`.
+- **Rector**: `ahoy lint` (dry-run) / `ahoy lint-fix` - never `vendor/bin/rector`.
+- **Twig CS Fixer**: `ahoy lint` / `ahoy lint-fix` - never `vendor/bin/twig-cs-fixer`.
+- **CSpell**: `ahoy lint` - never `npx cspell`.
+- **PHPUnit**: `ahoy test` / `ahoy test-unit` / `ahoy test-kernel` / `ahoy test-functional` - never `vendor/bin/phpunit`.
+- **Jest**: `ahoy test-javascript` - never `npx jest`.
+- **Drush**: `ahoy drush <command>` - never `build/vendor/bin/drush` directly.
 
 ### Build and Environment Management
 
 **Using Make:**
-- `make build` - Complete build (stop -> assemble -> start -> provision)
+- `make build` - Complete build (assemble → start → provision)
 - `make assemble` - Assemble codebase with dependencies
 - `make start` - Start PHP development server
 - `make stop` - Stop development server
 - `make provision` - Install/provision Drupal site
-- `make reset` - Clean build directory and logs
+- `make reset` - Clean build directory, logs and installed tooling (aliases: `make delete`, `make destroy`)
 
 **Using Ahoy:**
 - `ahoy build` - Complete build process
 - `ahoy assemble` - Assemble codebase
-- `ahoy start` / `ahoy stop` - Start/stop development server
+- `ahoy start` - Start development server
+- `ahoy stop` - Stop development server
 - `ahoy provision` - Provision Drupal site
+- `ahoy reset` - Clean build directory, logs and installed tooling (aliases: `ahoy delete`, `ahoy destroy`)
 
 ### Code Quality
 
 **Linting:**
-- `make lint` / `ahoy lint` - Run all linting tools (phpcs, phpstan, rector dry-run, twig-cs-fixer)
-- `make lint-fix` / `ahoy lint-fix` - Auto-fix coding standards violations
+- `make lint` - Run all linting tools
+- `make lint-fix` - Auto-fix coding standards violations
+- `ahoy lint` - Run all linting tools
+- `ahoy lint-fix` - Auto-fix coding standards violations
 
 **Testing:**
-- `make test` / `ahoy test` - Run all PHPUnit tests
-- `make test-unit` / `ahoy test-unit` - Run unit tests only
-- `make test-kernel` / `ahoy test-kernel` - Run kernel tests only
-- `make test-functional` / `ahoy test-functional` - Run functional tests only
-- `make test-functional-javascript` / `ahoy test-functional-javascript` - Run FunctionalJavascript tests (requires Selenium)
+- `make test` - Run all tests
+- `make test-unit` - Run unit tests only
+- `make test-kernel` - Run kernel tests only
+- `make test-functional` - Run functional tests only
+- `make test-functional-javascript` - Run FunctionalJavascript tests (uses the local Chrome by default; set `WEBDRIVER_BACKEND=selenium` for Docker)
+- `make test-javascript` - Run JavaScript unit tests with Jest (alias: `make test-js`)
+- `make browser-start` - Start the browser for FunctionalJavascript tests (local Chrome by default; set `WEBDRIVER_BACKEND=selenium` for Docker)
+- `make browser-stop` - Stop the browser
+- `ahoy test` - Run all tests
+- `ahoy test-unit` - Run unit tests only
+- `ahoy test-kernel` - Run kernel tests only
+- `ahoy test-functional` - Run functional tests only
+- `ahoy test-functional-javascript` - Run FunctionalJavascript tests (uses the local Chrome by default; set `WEBDRIVER_BACKEND=selenium` for Docker)
+- `ahoy test-javascript` - Run JavaScript unit tests with Jest (alias: `ahoy test-js`)
+- `ahoy browser-start` - Start the browser for FunctionalJavascript tests (local Chrome by default; set `WEBDRIVER_BACKEND=selenium` for Docker)
+- `ahoy browser-stop` - Stop the browser
 
 ### Drupal Commands
 
-- `make drush <command>` - Run Drush commands
-- `make login` / `ahoy login` - Get one-time login link
+- `make drush <command>` - Run Drush commands. Put `--` before the arguments when they include an option, such as `make drush -- config:get system.site --format=json`, because `make` reads an option on its command line as its own. An argument can't hold a space or name a `make` target, such as `help`, unless it's an option value joined with `=`
+- `make login` - Get one-time login link
+- `ahoy drush <command>` - Run Drush commands
+- `ahoy login` - Get one-time login link
+
+### Diagnostics
+
+- `make info` - Print a read-only summary of PHP/Drupal/Composer/Drush/Node/npm versions, webserver host/port (with source), site URL, XDebug state, WebDriver port, build directory, database path, and active profile. (alias: `make describe`)
+- `ahoy info` - Print a read-only summary of PHP/Drupal/Composer/Drush/Node/npm versions, webserver host/port (with source), site URL, XDebug state, WebDriver port, build directory, database path, and active profile. (alias: `ahoy describe`)
 
 ## Project Structure
 
+**Key Directories:**
 - `src/` - Module source code
   - `Entity/` - Formatter config entity
   - `Form/` - FormatterForm, CustomFormattersSettingsForm
   - `Plugin/CustomFormatters/FormatterType/` - Formatter engine plugins (FormatterPreset, HTMLToken, PHP, Twig)
   - `Plugin/CustomFormatters/FormatterExtras/` - Extras plugins (Contextual)
   - `Plugin/Field/FieldFormatter/` - Deriver-based field formatter
-- `tests/` - Test modules and fixtures
+- `modules/` - Integrations with optional modules (CodeMirror Editor, Insert)
+- `tests/` - PHPUnit tests, test modules and fixtures
 - `config/` - Config install, optional, schema
 - `templates/` - Twig templates
-- `build/` - Assembled Drupal codebase (gitignored, symlinked extension)
-- `.devtools/` - Build and deployment scripts used by CI
+- `build/` - Assembled Drupal codebase (symlinked extension)
+- `vendor/` - The installed `drevops/eddy-tooling` package, whose commands (`vendor/bin/eddy-*`) assemble, start, provision and deploy the extension. Not committed and not part of the extension
+- `scripts/eddy-tooling` - Installs the tooling package into `vendor/` from the constraint in `composer.dev.json`. The command wrappers and CI run it before the tooling commands
+- `scripts/` - Custom lifecycle hooks: post-assemble (`assemble-*.sh`), post-provision (`provision-*.sh`), post-start (`start-*.sh`), and pre-stop (`stop-*.sh`). Run automatically during each phase in lexicographic order; non-zero exit aborts the parent. Excluded from distribution archives via `.gitattributes`
 
 ## Architecture
 
@@ -65,29 +117,73 @@ Custom Formatters is a Drupal module that allows users to create custom Field Fo
 
 ## Environment Variables
 
-- `DRUPAL_VERSION` - Target Drupal version (e.g., `10`, `11`)
+- `DRUPAL_VERSION` - Target Drupal version (e.g., `10`, `11`, `11@alpha`, `12@beta`). Defaults to `extra.eddy.drupal-version` in `composer.dev.json`
 - `WEBSERVER_HOST` - Development server host (default: localhost)
-- `WEBSERVER_PORT` - Development server port (default: 8000)
+- `WEBSERVER_PORT` - Development server port. Auto-discovered from range 8000-8099 and written to `.env` if not already set
+- `WEBDRIVER_BACKEND` - FunctionalJavascript WebDriver backend: `chromedriver` (default, drives the locally installed Chrome with no Docker) or `selenium` (Docker container)
+- `WEBDRIVER_PORT` - Port for the WebDriver endpoint (both backends). Auto-discovered from 4444 and written to `.env` if not already set, so several projects can run FunctionalJavascript tests simultaneously. The endpoint in `phpunit.xml` is the default for port 4444; tests reach the resolved port because the FunctionalJavascript base class rewrites the port in `MINK_DRIVER_ARGS_WEBDRIVER` from this variable, so FunctionalJavascript tests must extend that base class (or export their own `MINK_DRIVER_ARGS_WEBDRIVER`)
+- `WEBDRIVER_HOST` - Address the FunctionalJavascript browser uses to reach the PHP webserver. Defaults to `localhost` with `chromedriver`, and to `host.docker.internal` (macOS) or `172.17.0.1` (other systems) with `selenium`
+- `WEBSERVER_WAIT_TIMEOUT` - Seconds that `start` waits for the development server to accept connections (default: 5)
+- `DRUPAL_PROFILE` - Install profile that `provision` installs the site from (default: `standard`)
+- `XDEBUG` - Set to `1` to start the development server with XDebug step-debugging
+- `CLOUDFLARE_TUNNEL` - Set to `1` to expose the development server through a public Cloudflare quick tunnel. `start` writes the tunnel URL to `.env` as `TUNNEL_URL`
+- `LOGIN_QRCODE` - Set to `1` to also render the `login` link as a terminal QR code (needs `qrencode`)
 - `GITHUB_TOKEN` - GitHub API token to avoid rate limits
+- `DEBUG` - Set to `1` to stream the full output of the underlying commands (Composer, npm, Drush). By default this output is suppressed and shown only when a command fails
+
+## Development Workflow
+
+1. Build environment: `make build` or `ahoy build`
+2. Develop Custom Formatters code in `src/`
+3. Check standards: `make lint` or `ahoy lint`
+4. Run tests: `make test` or `ahoy test`
+5. Access site at the URL that `make info` or `ahoy info` reports
 
 ## Code Quality Tools
 
-- **PHPCS**: Drupal and DrupalPractice standards
-- **PHPStan**: Static analysis at level 7 with Drupal extensions
-- **Rector**: Automated refactoring and deprecation fixes (D9/D10 sets)
+- **CSpell**: Spell checking across the codebase (config at `.cspell.json`)
+- **PHPCS**: Drupal and DrupalPractice standards. The DrevOps and PHPCompatibility standards are left out because the Drupal.org pipeline reads `phpcs.xml` and does not install them
+- **PHPStan**: Static analysis with Drupal extensions
+- **Rector**: Automated refactoring and deprecation fixes
 - **Twig CS Fixer**: Twig template formatting
 
-## CI/CD
+## CI/CD Support
 
-- **GitHub Actions**: `.github/workflows/test.yml` (lint + 15-matrix test)
-- **Deploy**: `.github/workflows/deploy.yml` (mirror to Drupal.org via SSH)
-- **Matrix testing**: PHP 8.2-8.4, Drupal 10-11 (legacy/stable/canary)
+- **GitHub Actions**: `.github/workflows/test.yml` and deployment
+- **Matrix testing**:
+  - Drupal 10 on PHP 8.3-8.4
+  - Drupal 11 on PHP 8.3-8.5
+- **Automated deployment**: Mirror to Drupal.org after CI passes
+- **Drupal.org GitLab CI**: `.gitlab-ci.yml` uses the Drupal Association's `gitlab_templates`. Its phpcs and phpstan jobs read `phpcs.xml` and `phpstan.neon` from the repository root, and its phpunit jobs use `phpunit.gitlab-ci.xml`
 
 ## Important Notes
 
 - The `build/` directory contains the assembled Drupal site
 - Extension files are symlinked from root into `build/web/modules/custom/`
-- SQLite database created in `/tmp/site_custom_formatters.sqlite`
-- All quality tools run from within `build/` directory
+- `assemble` links each top-level file and directory of the project on its own, apart from `build/`, `vendor/` and names that start with a dot, so a top-level entry added after the build, such as a new `components/` or `templates/` directory, stays invisible to Drupal until `assemble`, `start` and `provision` run again. `assemble` replaces `build/`, including the site's `settings.php`, so `provision` reinstalls the site in a fresh database
+- SQLite database created in `/tmp/site_custom_formatters.sqlite`, or in `build/site_custom_formatters.sqlite` on Windows
+- The PHP quality tools run from within the `build/` directory
+- CSpell runs from the project root
 - Branch `4.1.x` is the active development branch
 - CI triggers on both `4.0.x` and `4.1.x` branch pushes and PRs
+
+## Updating the scaffold
+
+When the user asks to update this project's scaffold (e.g. "update scaffold" or "update Eddy"), fetch the update skill from GitHub into the local `.claude/skills/` directory, then invoke it:
+
+1. Create the target directory if it does not exist:
+
+   ```bash
+   mkdir -p .claude/skills/update-consumer-eddy
+   ```
+
+2. Download the skill:
+
+   ```bash
+   curl -fsSL -o .claude/skills/update-consumer-eddy/SKILL.md \
+     https://raw.githubusercontent.com/drevops/eddy/main/.eddy/skills/update-consumer-eddy/SKILL.md
+   ```
+
+3. Invoke the `update-consumer-eddy` skill and follow its steps.
+
+The skill directory is git-ignored - it is fetched on demand and not committed to the project.
