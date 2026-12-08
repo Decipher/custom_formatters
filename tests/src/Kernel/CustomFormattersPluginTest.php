@@ -149,6 +149,54 @@ class CustomFormattersPluginTest extends KernelTestBase {
   }
 
   /**
+   * Tests that settingsForm shows an error when the settings cannot be loaded.
+   *
+   * A site that has not run its database updates has no formatter_setting
+   * table, so loading the stored settings entity fails.
+   */
+  public function testSettingsFormReportsSettingsLoadFailure(): void {
+    $this->addSettingField();
+    $this->customFormatters->setSetting('formatter_setting_uuid', \Drupal::service('uuid')->generate());
+    \Drupal::database()->schema()->dropTable('formatter_setting');
+
+    $result = $this->customFormatters->settingsForm([], new FormState());
+
+    $this->assertSame(['error'], array_keys($result));
+    $this->assertStringContainsString('Unable to load formatter settings.', (string) $result['error']['#markup']);
+  }
+
+  /**
+   * Tests that the deriver accepts field types stored as a single string.
+   *
+   * Saving a formatter always stores a list, so the string is written
+   * straight to config storage, as older or hand-edited config would be.
+   */
+  public function testDerivativeFieldTypesStoredAsString(): void {
+    $config_storage = \Drupal::service('config.storage');
+    $data = $config_storage->read('custom_formatters.formatter.plugin_test');
+    $this->assertIsArray($data);
+
+    $config_storage->write('custom_formatters.formatter.legacy_string', [
+      'id' => 'legacy_string',
+      'label' => 'Legacy string',
+      'field_types' => 'text_long',
+    ] + $data);
+    $config_storage->write('custom_formatters.formatter.legacy_empty', [
+      'id' => 'legacy_empty',
+      'label' => 'Legacy empty',
+      'field_types' => '',
+    ] + $data);
+
+    $manager = \Drupal::service('plugin.manager.field.formatter');
+    $manager->clearCachedDefinitions();
+    $definitions = $manager->getDefinitions();
+
+    $this->assertSame(['text_long'], $definitions['custom_formatters:legacy_string']['field_types']);
+    $this->assertSame([], $definitions['custom_formatters:legacy_empty']['field_types']);
+    $this->assertSame(['text_with_summary', 'text_long'], $definitions['custom_formatters:plugin_test']['field_types']);
+  }
+
+  /**
    * Tests that settingsSummary is empty when no setting entity is configured.
    */
   public function testSettingsSummaryEmptyWithoutSetting(): void {

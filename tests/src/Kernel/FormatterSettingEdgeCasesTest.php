@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Drupal\Tests\custom_formatters\Kernel;
 
+use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\Group;
 use PHPUnit\Framework\Attributes\RunTestsInSeparateProcesses;
 use Drupal\Core\Form\FormState;
@@ -188,6 +189,58 @@ class FormatterSettingEdgeCasesTest extends KernelTestBase {
     $this->assertIsArray($result);
     $this->assertArrayHasKey('items', $result);
     $this->assertArrayHasKey('settings', $result);
+  }
+
+  /**
+   * Tests that the preview debug options are locked without Devel.
+   *
+   * @param string $type
+   *   The formatter type plugin ID.
+   * @param string[] $expected_keys
+   *   The debug options the formatter type offers.
+   *
+   * @dataProvider providerPreviewSettingsFormWithoutDevel
+   */
+  #[DataProvider('providerPreviewSettingsFormWithoutDevel')]
+  public function testPreviewSettingsFormWithoutDevel(string $type, array $expected_keys): void {
+    $this->assertFalse(\Drupal::moduleHandler()->moduleExists('devel'));
+
+    $formatter = \Drupal::entityTypeManager()
+      ->getStorage('formatter')
+      ->create([
+        'id' => 'preview_settings_test',
+        'label' => 'Preview settings',
+        'type' => $type,
+        'field_types' => ['text_long'],
+      ]);
+    \assert($formatter instanceof FormatterInterface);
+    $formatter_type = $formatter->getFormatterType();
+    \assert($formatter_type instanceof FormatterTypeBase);
+
+    $form = $formatter_type->previewSettingsForm();
+
+    $this->assertSame($expected_keys, array_keys($form));
+    foreach ($form as $key => $element) {
+      $this->assertSame('checkbox', $element['#type'], "The $key option must be a checkbox.");
+      $this->assertFalse($element['#default_value'], "The $key option must be off by default.");
+      $this->assertTrue($element['#disabled'], "The $key option must be disabled without Devel.");
+      $this->assertSame('Requires Devel module.', (string) $element['#description']);
+    }
+  }
+
+  /**
+   * Provides each formatter type with its preview debug options.
+   *
+   * @return array<string, array{string, string[]}>
+   *   The formatter type plugin ID and its expected option keys.
+   */
+  public static function providerPreviewSettingsFormWithoutDevel(): array {
+    return [
+      'formatter preset' => ['formatter_preset', ['debug_html']],
+      'html and token' => ['html_token', ['debug_variables', 'debug_html']],
+      'php' => ['php', ['debug_variables', 'debug_html']],
+      'twig' => ['twig', ['debug_variables', 'debug_html']],
+    ];
   }
 
   /**

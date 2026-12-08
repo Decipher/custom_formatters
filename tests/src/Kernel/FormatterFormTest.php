@@ -12,6 +12,7 @@ namespace Drupal\Tests\custom_formatters\Kernel;
 use PHPUnit\Framework\Attributes\Group;
 use PHPUnit\Framework\Attributes\RunTestsInSeparateProcesses;
 use Drupal\Core\Form\FormState;
+use Drupal\custom_formatters\Controller\CustomFormattersController;
 use Drupal\custom_formatters\Form\FormatterForm;
 use Drupal\custom_formatters\FormatterInterface;
 use Drupal\KernelTests\KernelTestBase;
@@ -154,6 +155,23 @@ class FormatterFormTest extends KernelTestBase {
     $this->assertEquals('entity.formatter.edit_form', $redirect->getRouteName());
     $this->assertEquals('test_new', $redirect->getRouteParameters()['formatter']);
     $this->assertTrue($form_state->getIgnoreDestination());
+  }
+
+  /**
+   * Tests that the add controller returns the form for a new formatter.
+   *
+   * The form must carry the formatter type from the route and leave the
+   * machine name editable, as the formatter does not exist yet.
+   */
+  public function testAddControllerReturnsNewFormatterForm(): void {
+    $controller = CustomFormattersController::create(\Drupal::getContainer());
+
+    $form = $controller->add('twig');
+
+    $this->assertSame('formatter_form', $form['#form_id']);
+    $this->assertSame('twig', $form['type']['#value']);
+    $this->assertFalse($form['id']['#disabled']);
+    $this->assertSame('', $form['label']['#value']);
   }
 
   /**
