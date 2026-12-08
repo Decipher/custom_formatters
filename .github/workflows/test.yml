@@ -33,6 +33,10 @@ jobs:
             php-version: 8.5
             drupal-version: 11
 
+          - name: lint-d12
+            php-version: 8.5
+            drupal-version: 12
+
     name: ${{ matrix.name }}
 
     env:
@@ -82,6 +86,32 @@ jobs:
           path: ${{ steps.composer-cache.outputs.dir }}
           key: ${{ runner.os }}-composer-${{ matrix.name }}-${{ steps.composer-cache.outputs.month }}-${{ hashFiles('composer.json', 'composer.dev.json') }}
           restore-keys: ${{ runner.os }}-composer-${{ matrix.name }}-
+
+      # Field Tokens and Insert do not declare Drupal 12 support yet. The
+      # lenient plugin lets Composer install them anyway, for the packages
+      # composer.dev.json lists. It has to be a global plugin, because
+      # assemble resolves the build in one run.
+      - name: Install the lenient Composer plugin
+        run: |
+          composer global config --no-plugins allow-plugins.mglaman/composer-drupal-lenient true
+          composer global require mglaman/composer-drupal-lenient
+
+      # CodeMirror Editor requires JavaScript Cookie, which has no release for
+      # Drupal 12 yet. Drupal 12 builds install it through the lenient plugin,
+      # from source, and apply the change from
+      # https://git.drupalcode.org/project/js_cookie/-/merge_requests/4 until a
+      # release includes it. The packaged release has extra lines in its info
+      # file, so the patch only applies to the source. Older cores keep the
+      # release that declares them.
+      - name: Patch JavaScript Cookie for Drupal 12
+        if: ${{ startsWith(matrix.drupal-version, '12') }}
+        run: |
+          jq '.extra["drupal-lenient"]["allowed-list"] += ["drupal/js_cookie"]
+            | .config["preferred-install"]["drupal/js_cookie"] = "source"
+            | .extra.patches["drupal/js_cookie"] = {
+              "Drupal 12 compatibility, https://git.drupalcode.org/project/js_cookie/-/merge_requests/4": "https://git.drupalcode.org/project/js_cookie/-/commit/bd934bdb75fcb25ccc045eacd3a4c36c00d93362.diff"
+            }' composer.dev.json > composer.dev.json.tmp
+          mv composer.dev.json.tmp composer.dev.json
 
       - name: Install the tooling
         run: ./scripts/eddy-tooling
@@ -149,6 +179,23 @@ jobs:
             drupal-version: 11@beta
             stability: canary
 
+          - name: test-php-min-d12-stable
+            php-version: 8.5
+            drupal-version: 12
+
+          - name: test-php-max-d12-stable
+            php-version: 8.5
+            drupal-version: 12
+
+          - name: test-php-min-d12-legacy
+            php-version: 8.5
+            drupal-version: 12.0.0
+
+          - name: test-php-max-d12-canary
+            php-version: 8.5
+            drupal-version: 12@beta
+            stability: canary
+
     services:
       chrome:
         image: selenium/standalone-chromium:latest@sha256:63b48b7cfab51ae3604bd11f83d62146961f707bebbce4f98ac542e0be29b645
@@ -214,6 +261,32 @@ jobs:
           path: ${{ steps.composer-cache.outputs.dir }}
           key: ${{ runner.os }}-composer-${{ matrix.name }}-${{ steps.composer-cache.outputs.month }}-${{ hashFiles('composer.json', 'composer.dev.json') }}
           restore-keys: ${{ runner.os }}-composer-${{ matrix.name }}-
+
+      # Field Tokens and Insert do not declare Drupal 12 support yet. The
+      # lenient plugin lets Composer install them anyway, for the packages
+      # composer.dev.json lists. It has to be a global plugin, because
+      # assemble resolves the build in one run.
+      - name: Install the lenient Composer plugin
+        run: |
+          composer global config --no-plugins allow-plugins.mglaman/composer-drupal-lenient true
+          composer global require mglaman/composer-drupal-lenient
+
+      # CodeMirror Editor requires JavaScript Cookie, which has no release for
+      # Drupal 12 yet. Drupal 12 builds install it through the lenient plugin,
+      # from source, and apply the change from
+      # https://git.drupalcode.org/project/js_cookie/-/merge_requests/4 until a
+      # release includes it. The packaged release has extra lines in its info
+      # file, so the patch only applies to the source. Older cores keep the
+      # release that declares them.
+      - name: Patch JavaScript Cookie for Drupal 12
+        if: ${{ startsWith(matrix.drupal-version, '12') }}
+        run: |
+          jq '.extra["drupal-lenient"]["allowed-list"] += ["drupal/js_cookie"]
+            | .config["preferred-install"]["drupal/js_cookie"] = "source"
+            | .extra.patches["drupal/js_cookie"] = {
+              "Drupal 12 compatibility, https://git.drupalcode.org/project/js_cookie/-/merge_requests/4": "https://git.drupalcode.org/project/js_cookie/-/commit/bd934bdb75fcb25ccc045eacd3a4c36c00d93362.diff"
+            }' composer.dev.json > composer.dev.json.tmp
+          mv composer.dev.json.tmp composer.dev.json
 
       - name: Install the tooling
         run: ./scripts/eddy-tooling

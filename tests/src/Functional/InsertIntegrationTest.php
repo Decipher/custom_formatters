@@ -48,18 +48,6 @@ class InsertIntegrationTest extends CustomFormattersTestBase {
   ];
 
   /**
-   * {@inheritdoc}
-   */
-  protected function setUp(): void {
-    parent::setUp();
-
-    // Load the insert integration file so its functions are available
-    // for direct invocation in tests.
-    require_once \Drupal::root() . '/' . \Drupal::service('extension.list.module')
-      ->getPath('custom_formatters') . '/modules/insert.inc';
-  }
-
-  /**
    * Test the style registration and field-type filtering logic.
    *
    * Verifies that custom_formatters_insert_styles() correctly:
@@ -111,6 +99,11 @@ class InsertIntegrationTest extends CustomFormattersTestBase {
 
     // Unrecognized insert type returns empty.
     $this->assertEmpty(custom_formatters_insert_styles('video'), 'Unrecognized insert type returns empty.');
+
+    // Insert collects the styles through the module handler. That only works
+    // while the hook is registered, and Drupal 12 does not load modules/*.inc.
+    $invoked = \Drupal::moduleHandler()->invokeAll('insert_styles', ['image']);
+    $this->assertArrayHasKey('custom_formatters__' . $image_fmt->id(), $invoked, 'The module handler finds the insert_styles hook.');
   }
 
   /**
@@ -148,6 +141,10 @@ class InsertIntegrationTest extends CustomFormattersTestBase {
     $this->assertNotEmpty($rendered, 'insert_render returned a non-empty string.');
     $this->assertStringContainsString('RENDERED:', $rendered, 'Formatter output prefix is present.');
     $this->assertStringContainsString($file->getFilename(), $rendered, 'Formatter output contains the filename.');
+
+    // The same render through the module handler, as Insert calls it.
+    $invoked = \Drupal::moduleHandler()->invoke('custom_formatters', 'insert_render', [$style_name, ['file' => $file], []]);
+    $this->assertSame($rendered, $invoked, 'The module handler finds the insert_render hook.');
 
     // Non-matching style name returns empty.
     $this->assertSame('', custom_formatters_insert_render('other_module__style', ['file' => $file], []), 'Non-matching style returns empty string.');

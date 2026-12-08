@@ -68,8 +68,8 @@ class FormatterPreviewFormTest extends KernelTestBase {
    */
   protected function setUp(): void {
     parent::setUp();
-    $this->installConfig(['custom_formatters', 'node']);
     $this->installEntitySchema('formatter_setting');
+    $this->installConfig(['custom_formatters', 'node']);
     $this->installEntitySchema('node');
     $this->installEntitySchema('user');
     $this->installSchema('node', 'node_access');

@@ -48,6 +48,8 @@ class DevelGenerateIntegrationTest extends KernelTestBase {
    */
   protected function setUp(): void {
     parent::setUp();
+    // Drupal 12 refuses the optional field storages without this schema.
+    $this->installEntitySchema('formatter_setting');
     $this->installConfig(['custom_formatters', 'filter', 'node']);
     $this->installEntitySchema('node');
     $this->installEntitySchema('user');

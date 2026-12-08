@@ -99,7 +99,7 @@ Run each tool through its `ahoy` wrapper, never the binary directly:
   - `Plugin/CustomFormatters/FormatterType/` - Formatter engine plugins (FormatterPreset, HTMLToken, PHP, Twig)
   - `Plugin/CustomFormatters/FormatterExtras/` - Extras plugins (Contextual)
   - `Plugin/Field/FieldFormatter/` - Deriver-based field formatter
-- `modules/` - Integrations with optional modules (CodeMirror Editor, Insert)
+- `src/Hook/` - Hook implementations, including the CodeMirror Editor and Insert integrations
 - `tests/` - PHPUnit tests, test modules and fixtures
 - `config/` - Config install, optional, schema
 - `templates/` - Twig templates
@@ -153,6 +153,7 @@ Run each tool through its `ahoy` wrapper, never the binary directly:
 - **Matrix testing**:
   - Drupal 10 on PHP 8.3-8.4
   - Drupal 11 on PHP 8.3-8.5
+  - Drupal 12 on PHP 8.5
 - **Automated deployment**: Mirror to Drupal.org after CI passes
 - **Drupal.org GitLab CI**: `.gitlab-ci.yml` uses the Drupal Association's `gitlab_templates`. Its phpcs and phpstan jobs read `phpcs.xml` and `phpstan.neon` from the repository root, and its phpunit jobs use `phpunit.gitlab-ci.xml`
 

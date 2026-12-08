@@ -1,0 +1,5 @@
+
+services:
+  Drupal\custom_formatters_test\Hook\CustomFormattersTestHooks:
+    class: Drupal\custom_formatters_test\Hook\CustomFormattersTestHooks
+    autowire: true

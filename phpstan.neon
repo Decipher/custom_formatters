@@ -128,4 +128,14 @@ parameters:
         - '#^Attribute class PHPUnit\\Framework\\Attributes\\.+ does not exist\.$#'
       reportUnmatched: false
 
+    -
+      # The Hook attribute arrived in Drupal 11.1. PHP ignores an attribute
+      # whose class does not exist, and older cores call the legacy hook
+      # functions in the .module files instead.
+      message: '#^Attribute class Drupal\\Core\\Hook\\Attribute\\Hook does not exist\.$#'
+      paths:
+        - '*/src/Hook/*'
+        - '*/tests/modules/custom_formatters_test/src/Hook/*'
+      reportUnmatched: false
+
   reportUnmatchedIgnoredErrors: false

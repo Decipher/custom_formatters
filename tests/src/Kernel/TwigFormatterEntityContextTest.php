@@ -48,6 +48,8 @@ class TwigFormatterEntityContextTest extends KernelTestBase {
     parent::setUp();
     $this->installEntitySchema('node');
     $this->installEntitySchema('user');
+    // Drupal 12 refuses the optional field storages without this schema.
+    $this->installEntitySchema('formatter_setting');
     $this->installConfig(['custom_formatters', 'filter']);
 
     NodeType::create(['type' => 'article'])->save();
